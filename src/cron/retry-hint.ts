@@ -38,6 +38,11 @@ export function resolveCronExecutionRetryHint(
   if (!error || typeof error !== "string") {
     return { retryable: false };
   }
+  // 7.1 has no execution phase on these conflicts. A session key can contain
+  // transient-looking tokens even after delivery. Never infer a retry from it.
+  if (/^(?:CronSessionLifecycleClaimError: )?Session ".*" changed while starting work\. Retry\.$/s.test(error)) {
+    return { retryable: false };
+  }
   const keys = retryOn?.length ? retryOn : (Object.keys(TRANSIENT_PATTERNS) as CronRetryOn[]);
   const classified = classifiedReason ?? undefined;
   if (classified && keys.includes(classified as CronRetryOn)) {
