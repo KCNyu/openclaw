@@ -1,5 +1,15 @@
 /** Tracks active and retired plugin registries so stale runtime calls can be rejected. */
+import { PluginLoaderCacheState } from "./loader-cache-state.js";
+import type { CachedPluginState } from "./loader.js";
 import type { PluginRegistry } from "./registry-types.js";
+
+const MAX_PLUGIN_REGISTRY_CACHE_ENTRIES = 128;
+export const pluginLoaderCacheState = new PluginLoaderCacheState<CachedPluginState>(
+  MAX_PLUGIN_REGISTRY_CACHE_ENTRIES,
+);
+export const fullWorkspacePluginLoaderCacheState = new PluginLoaderCacheState<CachedPluginState>(
+  MAX_PLUGIN_REGISTRY_CACHE_ENTRIES,
+);
 
 const retiredRegistries = new WeakSet<PluginRegistry>();
 const activatedRegistries = new WeakSet<PluginRegistry>();
@@ -8,6 +18,9 @@ const activatedRegistries = new WeakSet<PluginRegistry>();
 export function markPluginRegistryRetired(registry: PluginRegistry | null | undefined): void {
   if (registry) {
     retiredRegistries.add(registry);
+    for (const cache of [pluginLoaderCacheState, fullWorkspacePluginLoaderCacheState]) {
+      cache.deleteMatching((state) => state.registry === registry);
+    }
   }
 }
 

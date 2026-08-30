@@ -35,6 +35,14 @@ export class PluginLruCache<T> {
     this.#entries.clear();
   }
 
+  deleteMatching(matches: (value: T) => boolean): void {
+    for (const [key, entry] of this.#entries) {
+      if (matches(entry)) {
+        this.#entries.delete(key);
+      }
+    }
+  }
+
   /** Returns a cached value and refreshes its recency when present. */
   get(cacheKey: string): T | undefined {
     const cached = this.getResult(cacheKey);

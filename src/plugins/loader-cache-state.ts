@@ -49,6 +49,10 @@ export class PluginLoaderCacheState<T> {
     this.#registryCache.set(cacheKey, state);
   }
 
+  deleteMatching(matches: (state: T) => boolean): void {
+    this.#registryCache.deleteMatching(matches);
+  }
+
   isLoadInFlight(cacheKey: string): boolean {
     return this.#inFlightLoads.has(cacheKey);
   }

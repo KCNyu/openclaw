@@ -74,7 +74,7 @@ import {
   listPluginInteractiveHandlers,
   restorePluginInteractiveHandlers,
 } from "./interactive-registry.js";
-import { PluginLoaderCacheState } from "./loader-cache-state.js";
+import { fullWorkspacePluginLoaderCacheState, pluginLoaderCacheState } from "./registry-lifecycle.js";
 import {
   channelPluginIdBelongsToManifest,
   loadBundledRuntimeChannelPlugin,
@@ -364,7 +364,7 @@ class PluginLoadFailureError extends Error {
   }
 }
 
-type CachedPluginState = {
+export type CachedPluginState = {
   registry: PluginRegistry;
   detachedTaskRuntimeRegistration: ReturnType<typeof getDetachedTaskLifecycleRuntimeRegistration>;
   commands?: ReturnType<typeof listRegisteredPluginCommands>;
@@ -378,13 +378,6 @@ type CachedPluginState = {
   memoryPromptSupplements: ReturnType<typeof listMemoryPromptSupplements>;
 };
 
-const MAX_PLUGIN_REGISTRY_CACHE_ENTRIES = 128;
-const pluginLoaderCacheState = new PluginLoaderCacheState<CachedPluginState>(
-  MAX_PLUGIN_REGISTRY_CACHE_ENTRIES,
-);
-const fullWorkspacePluginLoaderCacheState = new PluginLoaderCacheState<CachedPluginState>(
-  MAX_PLUGIN_REGISTRY_CACHE_ENTRIES,
-);
 const LAZY_RUNTIME_REFLECTION_KEYS = [
   "version",
   "gateway",
