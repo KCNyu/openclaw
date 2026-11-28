@@ -88,6 +88,34 @@ jobs:
           env -u GIT_COMMIT -u GIT_SHA ./node_modules/.bin/openclaw --version |
             grep -Fx "OpenClaw 2026.7.1-2 (${GITHUB_SHA:0:7})"
           node --input-type=module -e 'for (const name of ["channel-message", "command-auth", "infra-runtime"]) await import("openclaw/plugin-sdk/" + name);'
+      - name: Validate the packed desk configuration
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/kcn-smoke"
+          export OPENCLAW_HOME="$RUNNER_TEMP/kcn-home"
+          export OPENCLAW_STATE_DIR="$OPENCLAW_HOME/state"
+          export OPENCLAW_CONFIG_PATH="$OPENCLAW_STATE_DIR/openclaw.json"
+          mkdir -p "$OPENCLAW_STATE_DIR"
+          cat > "$OPENCLAW_CONFIG_PATH" <<'JSON'
+          {
+            "plugins": {
+              "entries": {
+                "memory-core": {
+                  "enabled": true,
+                  "config": {
+                    "dreaming": {
+                      "enabled": true,
+                      "model": "anthropic/claude-sonnet-4-6",
+                      "fallbacks": ["openai/gpt-5.5"],
+                      "storage": {"mode": "separate"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+          JSON
+          ./node_modules/.bin/openclaw config validate
       - if: github.ref == 'refs/heads/kcn/7.1-maint'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
