@@ -48,6 +48,10 @@
           "model": {
             "type": "string"
           },
+          "fallbacks": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
           "timezone": {
             "type": "string"
           },
@@ -58,10 +62,6 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
-            "fallbacks": {
-              "type": "array",
-              "items": { "type": "string" }
-            },
               "mode": {
                 "type": "string",
                 "enum": ["inline", "separate", "both"]
