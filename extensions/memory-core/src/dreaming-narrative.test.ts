@@ -1232,7 +1232,7 @@ describe("generateAndAppendDreamNarrative", () => {
       {
         "agent:main:dreaming-narrative-light-1": {
           sessionId: "missing",
-          updatedAt,
+          updatedAt: updatedAt - 600_000,
         },
         "agent:main:kept-session": {
           sessionId: "still-live",
