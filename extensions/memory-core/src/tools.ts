@@ -22,6 +22,7 @@ import {
   resolveMemoryDreamingConfig,
   resolveMemoryDeepDreamingConfig,
 } from "openclaw/plugin-sdk/memory-core-host-status";
+import { isCronSessionKey, isSubagentSessionKey } from "openclaw/plugin-sdk/routing";
 import { asRecord } from "./dreaming-shared.js";
 import { filterMemorySearchHitsBySessionVisibility } from "./session-search-visibility.js";
 import { recordShortTermRecalls } from "./short-term-promotion.js";
@@ -421,7 +422,7 @@ export function createMemorySearchTool(options: {
     label: "Memory Search",
     name: "memory_search",
     description:
-      "Mandatory recall step: semantically search MEMORY.md + memory/*.md (and optional session transcripts) before answering questions about prior work, decisions, dates, people, preferences, or todos. Optional `corpus=wiki` or `corpus=all` also searches registered compiled-wiki supplements. `corpus=memory` restricts hits to indexed memory files (excludes session transcript chunks from ranking). `corpus=sessions` restricts hits to indexed session transcripts (same visibility rules as session history tools). If response has disabled=true, memory retrieval is unavailable; you must tell the user and include the warning/action guidance.",
+      "Mandatory recall step: search indexed memory before answering questions about prior work, decisions, dates, people, preferences, or todos. `corpus=all` includes registered memory supplements and may be the configured default. `corpus=wiki` searches supplements only. `corpus=memory` restricts hits to indexed memory files (excludes session transcript chunks from ranking). `corpus=sessions` restricts hits to indexed session transcripts (same visibility rules as session history tools). If response has disabled=true, memory retrieval is unavailable; you must tell the user and include the warning/action guidance.",
     parameters: MemorySearchSchema,
     execute:
       ({ cfg, agentId }) =>
@@ -430,12 +431,21 @@ export function createMemorySearchTool(options: {
         const query = readStringParam(rawParams, "query", { required: true });
         const maxResults = readPositiveIntegerParam(rawParams, "maxResults");
         const minScore = readFiniteNumberParam(rawParams, "minScore");
-        const requestedCorpus = readStringParam(rawParams, "corpus") as
+        const explicitCorpus = readStringParam(rawParams, "corpus") as
           | "memory"
           | "wiki"
           | "all"
           | "sessions"
           | undefined;
+        const sessionKey = options.agentSessionKey;
+        const pluginConfig = resolveMemoryCorePluginConfig(cfg);
+        const defaultToAll =
+          pluginConfig?.defaultSearchCorpus === "all" &&
+          sessionKey?.trim() &&
+          !isCronSessionKey(sessionKey) &&
+          !isSubagentSessionKey(sessionKey) &&
+          !isActiveMemorySessionKey(sessionKey);
+        const requestedCorpus = explicitCorpus ?? (defaultToAll ? "all" : undefined);
         const cooldownKey = resolveMemorySearchToolCooldownKey({
           agentId,
           agentSessionKey: options.agentSessionKey,
@@ -504,7 +514,6 @@ export function createMemorySearchTool(options: {
                 mode: citationsMode,
                 sessionKey: options.agentSessionKey,
               });
-              const pluginConfig = resolveMemoryCorePluginConfig(cfg);
               const dreamingEnabled = resolveMemoryDreamingConfig({
                 pluginConfig,
                 cfg,

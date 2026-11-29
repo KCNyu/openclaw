@@ -354,6 +354,39 @@ describe("memory tools", () => {
     }
   });
 
+  it.each([
+    { sessionKey: "agent:main:wechat:direct:owner", corpus: undefined, expected: "all" },
+    { sessionKey: "agent:main:wechat:direct:owner", corpus: "all", expected: "all" },
+    { sessionKey: "agent:main:wechat:direct:owner", corpus: "memory", expected: undefined },
+    { sessionKey: "agent:main:wechat:direct:owner", corpus: "sessions", expected: undefined },
+    { sessionKey: "agent:main:cron:job", corpus: undefined, expected: undefined },
+    { sessionKey: "agent:main:subagent:run", corpus: undefined, expected: undefined },
+    { sessionKey: undefined, corpus: undefined, expected: undefined },
+  ])("routes configured default corpus for $sessionKey with $corpus", async ({
+    sessionKey,
+    corpus,
+    expected,
+  }) => {
+    const search = vi.fn(async () => []);
+    registerMemoryCorpusSupplement("shared-memory", { search, get: async () => null });
+    const tool = createMemorySearchToolOrThrow({
+      config: asOpenClawConfig({
+        plugins: { entries: { "memory-core": { config: { defaultSearchCorpus: "all" } } } },
+      }),
+      agentSessionKey: sessionKey,
+    });
+
+    await tool.execute("call_default_corpus", { query: "alpha", corpus });
+
+    if (expected) {
+      expect(search).toHaveBeenCalledWith(
+        expect.objectContaining({ corpus: expected, agentSessionKey: sessionKey }),
+      );
+    } else {
+      expect(search).not.toHaveBeenCalled();
+    }
+  });
+
   it("searches registered wiki corpus supplements without calling memory search", async () => {
     registerMemoryCorpusSupplement("memory-wiki", {
       search: async () => [

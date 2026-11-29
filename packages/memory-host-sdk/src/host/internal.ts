@@ -171,8 +171,10 @@ export async function listMemoryFiles(
     const segments = path.relative(memoryDir, absPath).split(path.sep);
     return (
       segments[0] === ".dreams" ||
+      segments[0] === "weekly" ||
+      segments[0] === "brief-versions" ||
       (segments[0] === "dreaming" && segments[1] === "light") ||
-      (segments.length === 1 && segments[0].endsWith(".md") && !segments[0].endsWith("-pre-open.md"))
+      (segments.length === 1 && segments[0].endsWith(".md"))
     );
   };
 
