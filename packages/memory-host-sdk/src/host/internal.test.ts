@@ -134,7 +134,7 @@ describe("memory host SDK package internals", () => {
     ]);
   });
 
-  it("leaves legacy memory and light output off the store-backed recall index", async () => {
+  it("excludes retired briefs and legacy memory from the store-backed recall index", async () => {
     const tmpDir = getTmpDir();
     const memoryDir = path.join(tmpDir, "memory");
     const privateDir = path.join(memoryDir, ".dreams");
@@ -147,12 +147,32 @@ describe("memory host SDK package internals", () => {
     fsSync.writeFileSync(path.join(memoryDir, "legacy.md"), "# Legacy");
     fsSync.writeFileSync(path.join(memoryDir, "example-pre-open.md"), "# Published brief");
     fsSync.writeFileSync(path.join(tmpDir, "MEMORY.md"), "# Reviewed projection");
+    for (const folder of ["weekly", "brief-versions", "entry-gates"]) {
+      const dir = path.join(memoryDir, folder);
+      fsSync.mkdirSync(dir);
+      fsSync.writeFileSync(path.join(dir, "example.md"), "# Example");
+    }
+    const extra = path.join(tmpDir, "curated.md");
+    fsSync.writeFileSync(extra, "# Curated note");
 
-    const files = await listMemoryFiles(tmpDir, [lightDir, privateDir]);
+    const files = await listMemoryFiles(tmpDir, [
+      lightDir,
+      privateDir,
+      path.join(memoryDir, "example-pre-open.md"),
+      path.join(memoryDir, "weekly", "example.md"),
+      extra,
+    ]);
     expect(files.map((file) => path.relative(tmpDir, file)).toSorted()).toEqual([
       "MEMORY.md",
-      path.join("memory", "example-pre-open.md"),
+      "curated.md",
+      path.join("memory", "entry-gates", "example.md"),
     ]);
+
+    fsSync.unlinkSync(path.join(privateDir, "store-projection"));
+    const legacyFiles = await listMemoryFiles(tmpDir);
+    for (const rel of ["example-pre-open.md", "weekly/example.md", "brief-versions/example.md"]) {
+      expect(legacyFiles).toContain(path.join(tmpDir, "memory", rel));
+    }
   });
 
   it("allows top-level dreams path casing variants", () => {

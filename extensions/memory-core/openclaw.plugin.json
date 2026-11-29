@@ -20,6 +20,10 @@
     }
   ],
   "uiHints": {
+    "defaultSearchCorpus": {
+      "label": "Default Search Corpus",
+      "help": "Set to all to include memory supplements when a chat session omits corpus."
+    },
     "dreaming.frequency": {
       "label": "Dreaming Frequency",
       "placeholder": "0 3 * * *",
@@ -35,6 +39,10 @@
     "type": "object",
     "additionalProperties": false,
     "properties": {
+      "defaultSearchCorpus": {
+        "type": "string",
+        "enum": ["all"]
+      },
       "dreaming": {
         "type": "object",
         "additionalProperties": false,
