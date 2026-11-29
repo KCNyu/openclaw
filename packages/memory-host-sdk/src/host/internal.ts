@@ -156,8 +156,25 @@ export async function listMemoryFiles(
   const result: string[] = [];
   const memoryDir = path.join(workspaceDir, "memory");
 
-  const shouldSkipWorkspaceMemoryPath = (absPath: string): boolean =>
-    shouldSkipRootMemoryAuxiliaryPath({ workspaceDir, absPath });
+  const projectionMarker = path.join(memoryDir, ".dreams", "store-projection");
+  const storeProjection = await fs.lstat(projectionMarker).then(
+    (marker) => marker.isFile(),
+    () => false,
+  );
+  const shouldSkipWorkspaceMemoryPath = (absPath: string): boolean => {
+    if (shouldSkipRootMemoryAuxiliaryPath({ workspaceDir, absPath })) {
+      return true;
+    }
+    if (!storeProjection) {
+      return false;
+    }
+    const segments = path.relative(memoryDir, absPath).split(path.sep);
+    return (
+      segments[0] === ".dreams" ||
+      (segments[0] === "dreaming" && segments[1] === "light") ||
+      (segments.length === 1 && segments[0].endsWith(".md") && !segments[0].endsWith("-pre-open.md"))
+    );
+  };
 
   const addMarkdownFile = async (absPath: string) => {
     try {

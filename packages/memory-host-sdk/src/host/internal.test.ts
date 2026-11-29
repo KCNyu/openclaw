@@ -134,6 +134,27 @@ describe("memory host SDK package internals", () => {
     ]);
   });
 
+  it("leaves legacy memory and light output off the store-backed recall index", async () => {
+    const tmpDir = getTmpDir();
+    const memoryDir = path.join(tmpDir, "memory");
+    const privateDir = path.join(memoryDir, ".dreams");
+    const lightDir = path.join(memoryDir, "dreaming", "light");
+    fsSync.mkdirSync(privateDir, { recursive: true });
+    fsSync.mkdirSync(lightDir, { recursive: true });
+    fsSync.writeFileSync(path.join(privateDir, "store-projection"), "");
+    fsSync.writeFileSync(path.join(privateDir, "narrative-candidates.md"), "# Candidate");
+    fsSync.writeFileSync(path.join(lightDir, "legacy.md"), "# Light");
+    fsSync.writeFileSync(path.join(memoryDir, "legacy.md"), "# Legacy");
+    fsSync.writeFileSync(path.join(memoryDir, "example-pre-open.md"), "# Published brief");
+    fsSync.writeFileSync(path.join(tmpDir, "MEMORY.md"), "# Reviewed projection");
+
+    const files = await listMemoryFiles(tmpDir, [lightDir, privateDir]);
+    expect(files.map((file) => path.relative(tmpDir, file)).toSorted()).toEqual([
+      "MEMORY.md",
+      path.join("memory", "example-pre-open.md"),
+    ]);
+  });
+
   it("allows top-level dreams path casing variants", () => {
     expect(isMemoryPath("dreams.md")).toBe(true);
     expect(isMemoryPath("DREAMS.md")).toBe(true);
