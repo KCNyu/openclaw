@@ -373,6 +373,25 @@ describe("backfill diary entries", () => {
 });
 
 describe("appendNarrativeEntry", () => {
+  it("stages raw narrative separately when the store owns the diary", async () => {
+    const workspaceDir = await createTempWorkspace("openclaw-dreaming-narrative-");
+    const candidatesDir = path.join(workspaceDir, "memory", ".dreams");
+    await fs.mkdir(candidatesDir, { recursive: true });
+    await fs.writeFile(path.join(candidatesDir, "store-projection"), "");
+    const projection = path.join(workspaceDir, "DREAMS.md");
+    await fs.writeFile(projection, "Reviewed diary\n");
+
+    const written = await appendNarrativeEntry({
+      workspaceDir,
+      nowMs: Date.parse("2026-11-28T19:00:00Z"),
+      timezone: "UTC",
+      narrative: "Unreviewed candidate",
+    });
+    expect(written).toBe(path.join(candidatesDir, "narrative-candidates.md"));
+    expect(await fs.readFile(written, "utf-8")).toContain("Unreviewed candidate");
+    expect(await fs.readFile(projection, "utf-8")).toBe("Reviewed diary\n");
+  });
+
   it("creates DREAMS.md with diary header on fresh workspace", async () => {
     const workspaceDir = await createTempWorkspace("openclaw-dreaming-narrative-");
     const dreamsPath = await appendNarrativeEntry({
@@ -1213,7 +1232,7 @@ describe("generateAndAppendDreamNarrative", () => {
       {
         "agent:main:dreaming-narrative-light-1": {
           sessionId: "missing",
-          updatedAt,
+          updatedAt: updatedAt - 600_000,
         },
         "agent:main:kept-session": {
           sessionId: "still-live",
