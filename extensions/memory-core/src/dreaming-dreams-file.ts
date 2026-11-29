@@ -20,6 +20,18 @@ type DreamsFileLockEntry = {
 const dreamsFileLocks = resolveGlobalMap<string, DreamsFileLockEntry>(DREAMS_FILE_LOCKS_KEY);
 
 export async function resolveDreamsPath(workspaceDir: string): Promise<string> {
+  const candidatesDir = path.join(workspaceDir, "memory", ".dreams");
+  try {
+    const marker = await fs.lstat(path.join(candidatesDir, "store-projection"));
+    if (!marker.isFile()) {
+      throw new Error("Dreaming store-projection marker must be a regular file");
+    }
+    return path.join(candidatesDir, "narrative-candidates.md");
+  } catch (err) {
+    if (extractErrorCode(err) !== "ENOENT") {
+      throw err;
+    }
+  }
   for (const name of DREAMS_FILENAMES) {
     const target = path.join(workspaceDir, name);
     try {
