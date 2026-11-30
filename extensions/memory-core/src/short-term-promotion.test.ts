@@ -1627,6 +1627,20 @@ describe("short-term promotion", () => {
     });
   });
 
+  it("keeps prose that contains inline markup and skips markup-only lines", () => {
+    expect(
+      testing.isContaminatedDreamingSnippet("Keep <strong>router backups</strong> verified."),
+    ).toBe(false);
+    expect(
+      testing.isContaminatedDreamingSnippet("Rotate <code>retention_days</code> after the drill."),
+    ).toBe(false);
+    expect(testing.isContaminatedDreamingSnippet("<hr>")).toBe(true);
+    expect(
+      testing.isContaminatedDreamingSnippet('今天做什么: <div class="brief-card" markdown="1">'),
+    ).toBe(true);
+    expect(testing.isContaminatedDreamingSnippet("<!-- template footer -->")).toBe(true);
+  });
+
   it("does not score legacy filename tags, while retaining terms supported by prose", async () => {
     await withTempWorkspace(async (workspaceDir) => {
       const now = "2026-04-04T00:00:00.000Z";

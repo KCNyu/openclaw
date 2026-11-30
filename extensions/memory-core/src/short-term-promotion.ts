@@ -409,7 +409,13 @@ function hasDreamingNarrativeLead(snippet: string): boolean {
   return /\b(?:Candidate|Reflections?):/i.test(head);
 }
 
-const HTML_MARKUP_RE = /<!--|<!doctype\s|<\/?[a-z][\w:-]*(?=\s|\/?>)[^<>]*>/i;
+const HTML_COMMENT_RE = /<!--|<!doctype\s/i;
+// Presentation scaffolding is a line that is markup and nothing else, optionally
+// behind a short label (`今天做什么: <div …>`). A prose line that merely contains
+// inline markup (`Keep <strong>router backups</strong> verified.`) still carries a
+// memory claim: dropping the whole line loses the claim, not just the formatting.
+const HTML_ONLY_RE =
+  /^(?:[^<>]{1,80}:\s*)?(?:\s*<\/?[a-z][\w:-]*(?:\s[^<>]*?)?\s*\/?>)+\s*$/i;
 const TEMPLATE_MARKUP_RE = /\{%|\{\{/;
 const TEMPLATE_FIELD_RE =
   /^(?:layout|title|description|permalink|published|excerpt|date|categories|tags):\s/i;
@@ -417,7 +423,8 @@ const TEMPLATE_FIELD_RE =
 export function isDreamingScaffolding(raw: string): boolean {
   const snippet = raw.trim().replace(/^(?:#{1,6}|[-*+]|\d+\.|>)\s+/, "");
   return (
-    HTML_MARKUP_RE.test(snippet) ||
+    HTML_COMMENT_RE.test(snippet) ||
+    HTML_ONLY_RE.test(snippet) ||
     TEMPLATE_MARKUP_RE.test(snippet) ||
     TEMPLATE_FIELD_RE.test(snippet.replace(/^---\s+/, "")) ||
     (/[\p{L}\p{N}]/u.test(snippet) && !/[\p{L}\p{N}]/u.test(withoutDreamingFilenames(snippet)))
