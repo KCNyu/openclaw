@@ -5,6 +5,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import {
   buildSessionEntry,
+  hashSessionContent,
   listSessionTranscriptCorpusEntriesForAgent,
   parseUsageCountedSessionIdFromFileName,
   sessionPathForFile,
@@ -976,12 +977,17 @@ async function collectSessionIngestionBatches(params: {
 
     const lines = entry.content.length > 0 ? entry.content.split("\n") : [];
     const lineCount = lines.length;
-    // Resume both unfinished unchanged files and transcripts that grew since
-    // the previous sweep. The latter are append-only in the live corpus.
+    // A reset can replace a transcript with a larger file. Only resume at the
+    // old cursor when the previously observed content is still the prefix.
     const canResume =
       previous &&
-      ((previous.contentHash === contentHash && previous.lineCount === lineCount) ||
-        (fingerprint.size > previous.size && lineCount >= previous.lineCount));
+      (previous.contentHash === contentHash ||
+        (lineCount > previous.lineCount &&
+          hashSessionContent(
+            lines.slice(0, previous.lineCount).join("\n"),
+            entry.lineMap.slice(0, previous.lineCount),
+            entry.messageTimestampsMs.slice(0, previous.lineCount),
+          ) === previous.contentHash));
     let cursor = canResume ? Math.max(0, Math.min(previous.lastContentLine, lineCount)) : 0;
 
     const fileCap = Math.max(1, Math.min(SESSION_INGESTION_MAX_MESSAGES_PER_FILE, remaining));

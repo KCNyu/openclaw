@@ -747,6 +747,14 @@ async function* streamSessionExportLines(
   }
 }
 
+export function hashSessionContent(
+  content: string,
+  lineMap: number[],
+  messageTimestampsMs: number[],
+): string {
+  return hashText(content + "\n" + lineMap.join(",") + "\n" + messageTimestampsMs.join(","));
+}
+
 export async function buildSessionEntry(
   absPath: string,
   opts: BuildSessionEntryOptions = {},
@@ -763,7 +771,7 @@ export async function buildSessionEntry(
         absPath,
         mtimeMs: stat.mtimeMs,
         size: stat.size,
-        hash: hashText("\n\n"),
+        hash: hashSessionContent("", [], []),
         content: "",
         lineMap: [],
         messageTimestampsMs: [],
@@ -871,7 +879,7 @@ export async function buildSessionEntry(
       absPath,
       mtimeMs: stat.mtimeMs,
       size: stat.size,
-      hash: hashText(content + "\n" + lineMap.join(",") + "\n" + messageTimestampsMs.join(",")),
+      hash: hashSessionContent(content, lineMap, messageTimestampsMs),
       content,
       lineMap,
       messageTimestampsMs,
