@@ -1013,6 +1013,62 @@ describe("memory-core dreaming phases", () => {
     expect(after.some((entry) => entry.snippet.includes("Canonical seeded note"))).toBe(true);
   });
 
+  it("skips template scaffolding before chunking daily memories and building REM themes", async () => {
+    const workspaceDir = await createDreamingWorkspace();
+    const filePath = path.join(workspaceDir, "memory", "2026-04-05-pre-open-四角.md");
+    const nowMs = Date.parse("2026-04-05T10:05:00.000Z");
+    await fs.writeFile(
+      filePath,
+      [
+        "---",
+        "layout: default",
+        "custom_template_property: This property should not be ingested",
+        "---",
+        "# `open.md`",
+        "- Verify backup evidence before marking a restore complete.",
+        '<div class="brief-card" markdown="1">',
+        "- Confirm the recovery drill independently.",
+        "</div>",
+        "{% include brief.html %}",
+        "- `四角.md`",
+      ].join("\n"),
+    );
+    await seedHistoricalDailyMemorySignals({
+      workspaceDir,
+      filePaths: [filePath],
+      limit: 4,
+      nowMs,
+    });
+    const ranked = await rankShortTermPromotionCandidates({
+      workspaceDir,
+      minScore: 0,
+      minRecallCount: 0,
+      minUniqueQueries: 0,
+      nowMs,
+    });
+
+    expect(
+      ranked
+        .map(({ snippet, startLine, endLine }) => [snippet, startLine, endLine])
+        .toSorted((a, b) => Number(a[1]) - Number(b[1])),
+    ).toEqual([
+      ["Verify backup evidence before marking a restore complete.", 6, 6],
+      ["Confirm the recovery drill independently.", 8, 8],
+    ]);
+    const reflections = testing
+      .previewRemDreaming({
+        entries: Object.values(
+          (await shortTermTesting.readRecallStore(workspaceDir, new Date(nowMs).toISOString()))
+            .entries,
+        ),
+        limit: 8,
+        minPatternStrength: 0,
+      })
+      .reflections.join("\n");
+    expect(reflections).toContain("`backup`");
+    expect(reflections).not.toMatch(/`(?:pre|open(?:\.md)?|四角|brief-card)`/);
+  });
+
   it("renders non-zero light-sleep confidence for dreaming-ingested candidates", async () => {
     const workspaceDir = await createDreamingWorkspace();
     await withDreamingTestClock(async () => {

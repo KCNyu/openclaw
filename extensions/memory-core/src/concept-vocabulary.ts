@@ -1,5 +1,4 @@
 // Memory Core plugin module implements concept vocabulary behavior.
-import path from "node:path";
 import { normalizeLowercaseStringOrEmpty } from "openclaw/plugin-sdk/string-coerce-runtime";
 
 export const MAX_CONCEPT_TAGS = 8;
@@ -280,6 +279,16 @@ const PROTECTED_GLOSSARY = [
   "장애대응",
 ].map((word) => normalizeLowercaseStringOrEmpty(word.normalize("NFKC")));
 
+// Remove the whole filename before segmentation so hyphenated and CJK names do
+// not leak pieces into themes. Restrict extensions to common document and source
+// files so dotted terms and hostnames are not automatically treated as files.
+const FILENAME_RE =
+  /[\p{L}\p{N}_~.-]+(?:[\\/][\p{L}\p{N}_~.-]+)*\.(?:md|markdown|txt|html?|jsonl?|ya?ml|toml|[cm]?[jt]sx?|py|sh|csv|pdf|log)\b(?![\p{L}\p{N}_]|\.[\p{L}\p{N}])/giu;
+
+export function withoutDreamingFilenames(text: string): string {
+  return text.replace(FILENAME_RE, " ");
+}
+
 const COMPOUND_TOKEN_RE = /[\p{L}\p{N}]+(?:[._/-][\p{L}\p{N}]+)+/gu;
 const LETTER_OR_NUMBER_RE = /[\p{L}\p{N}]/u;
 const LATIN_RE = /\p{Script=Latin}/u;
@@ -432,12 +441,8 @@ function pushNormalizedTag(
   }
 }
 
-export function deriveConceptTags(params: {
-  path: string;
-  snippet: string;
-  limit?: number;
-}): string[] {
-  const source = `${path.basename(params.path)} ${params.snippet}`;
+export function deriveConceptTags(params: { snippet: string; limit?: number }): string[] {
+  const source = withoutDreamingFilenames(params.snippet.normalize("NFKC"));
   const limit = Number.isFinite(params.limit)
     ? Math.max(0, Math.floor(params.limit as number))
     : MAX_CONCEPT_TAGS;
