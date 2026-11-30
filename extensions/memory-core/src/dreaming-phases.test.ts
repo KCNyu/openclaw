@@ -1069,6 +1069,41 @@ describe("memory-core dreaming phases", () => {
     expect(reflections).not.toMatch(/`(?:pre|open(?:\.md)?|四角|brief-card)`/);
   });
 
+  it("retains prose with inline markup instead of treating the line as scaffolding", async () => {
+    const workspaceDir = await createDreamingWorkspace();
+    const filePath = path.join(workspaceDir, "memory", "2026-04-05.md");
+    const nowMs = Date.parse("2026-04-05T10:05:00.000Z");
+    await fs.writeFile(
+      filePath,
+      [
+        "# Operations",
+        "- Send backup failure alerts to ops@example.com.",
+        "- Keep <strong>router backups</strong> verified.",
+        "<hr>",
+        "- Rotate <code>retention_days</code> after the drill.",
+      ].join("\n"),
+    );
+    await seedHistoricalDailyMemorySignals({
+      workspaceDir,
+      filePaths: [filePath],
+      limit: 4,
+      nowMs,
+    });
+    const ranked = await rankShortTermPromotionCandidates({
+      workspaceDir,
+      minScore: 0,
+      minRecallCount: 0,
+      minUniqueQueries: 0,
+      nowMs,
+    });
+    const snippets = ranked.map(({ snippet }) => snippet).join("\n");
+
+    expect(snippets).toContain("Send backup failure alerts to ops@example.com.");
+    expect(snippets).toContain("Keep <strong>router backups</strong> verified.");
+    expect(snippets).toContain("Rotate <code>retention_days</code> after the drill.");
+    expect(snippets).not.toContain("<hr>");
+  });
+
   it("renders non-zero light-sleep confidence for dreaming-ingested candidates", async () => {
     const workspaceDir = await createDreamingWorkspace();
     await withDreamingTestClock(async () => {
