@@ -283,7 +283,7 @@ const PROTECTED_GLOSSARY = [
 // not leak pieces into themes. Restrict extensions to common document and source
 // files so dotted terms and hostnames are not automatically treated as files.
 const FILENAME_RE =
-  /[\p{L}\p{N}_~.-]+(?:[\\/][\p{L}\p{N}_~.-]+)*\.(?:md|markdown|txt|html?|jsonl?|ya?ml|toml|[cm]?[jt]sx?|py|sh|csv|pdf|log)\b(?![\p{L}\p{N}_]|\.[\p{L}\p{N}])/giu;
+  /(?<![\p{L}\p{N}_~./\\-])(?:[a-z]:)?[\\/]?[\p{L}\p{N}_~.-]+(?:[\\/][\p{L}\p{N}_~.-]+)*\.(?:md|markdown|txt|html?|jsonl?|ya?ml|toml|[cm]?[jt]sx?|py|sh|csv|pdf|log)\b(?![\p{L}\p{N}_]|\.[\p{L}\p{N}])/giu;
 
 export function withoutDreamingFilenames(text: string): string {
   return text.replace(FILENAME_RE, " ");
