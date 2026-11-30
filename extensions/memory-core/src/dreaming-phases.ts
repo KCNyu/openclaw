@@ -41,6 +41,7 @@ import { textSimilarity as snippetSimilarity } from "./memory/tokenize.js";
 import {
   filterLiveShortTermRecallEntries,
   filterFreshLightDreamingEntries,
+  isDreamingScaffolding,
   readLightStagedKeys,
   readShortTermRecallEntries,
   recordDreamingPhaseSignals,
@@ -264,9 +265,21 @@ function buildDailySnippetChunks(lines: string[], limit: number): DailySnippetCh
     chunkEndLine = 0;
   };
 
-  for (let index = 0; index < lines.length; index += 1) {
+  const frontMatterEnd =
+    lines[0]?.trim() === "---"
+      ? lines.findIndex((line, index) => index > 0 && /^(?:---|\.\.\.)$/.test(line.trim()))
+      : -1;
+  for (let index = frontMatterEnd + 1; index < lines.length; index += 1) {
     const line = lines[index];
     if (typeof line !== "string") {
+      continue;
+    }
+
+    if (isDreamingScaffolding(line)) {
+      flushChunk();
+      if (/^#{1,6}\s+/.test(line.trim())) {
+        activeHeading = null;
+      }
       continue;
     }
 

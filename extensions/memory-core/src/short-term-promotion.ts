@@ -20,6 +20,7 @@ import {
   deriveConceptTags,
   MAX_CONCEPT_TAGS,
   summarizeConceptTagScriptCoverage,
+  withoutDreamingFilenames,
   type ConceptTagScriptCoverage,
 } from "./concept-vocabulary.js";
 import { asRecord, formatErrorMessage } from "./dreaming-shared.js";
@@ -408,13 +409,28 @@ function hasDreamingNarrativeLead(snippet: string): boolean {
   return /\b(?:Candidate|Reflections?):/i.test(head);
 }
 
+const HTML_MARKUP_RE = /<!--|<!doctype\s|<\/?[a-z][\w:-]*(?=\s|\/?>)[^<>]*>/i;
+const TEMPLATE_MARKUP_RE = /\{%|\{\{/;
+const TEMPLATE_FIELD_RE =
+  /^(?:layout|title|description|permalink|published|excerpt|date|categories|tags):\s/i;
+
+export function isDreamingScaffolding(raw: string): boolean {
+  const snippet = raw.trim().replace(/^(?:#{1,6}|[-*+]|\d+\.|>)\s+/, "");
+  return (
+    HTML_MARKUP_RE.test(snippet) ||
+    TEMPLATE_MARKUP_RE.test(snippet) ||
+    TEMPLATE_FIELD_RE.test(snippet.replace(/^---\s+/, "")) ||
+    (/[\p{L}\p{N}]/u.test(snippet) && !/[\p{L}\p{N}]/u.test(withoutDreamingFilenames(snippet)))
+  );
+}
+
 function isContaminatedDreamingSnippet(raw: string): boolean {
   const snippet = normalizeSnippet(raw);
   if (!snippet) {
     return false;
   }
   if (
-    /<!--\s*openclaw-memory-promotion:/i.test(snippet) ||
+    isDreamingScaffolding(snippet) ||
     DREAMING_TRANSCRIPT_PROMPT_LINE_RE.test(snippet) ||
     RAW_SESSION_METADATA_RE.test(snippet) ||
     RAW_CONVERSATION_SUMMARY_RE.test(snippet) ||
@@ -621,14 +637,17 @@ export function normalizeShortTermRecallStore(raw: unknown, nowIso: string): Sho
             .map((recallDay) => (typeof recallDay === "string" ? normalizeIsoDay(recallDay) : null))
             .filter((valueLocal): valueLocal is string => valueLocal !== null)
         : [];
+      const derivedTags = deriveConceptTags({ snippet: fullSnippet });
+      // Legacy rows can have filename-derived tags. Keep only persisted tags
+      // still supported by the snippet so reading old rows cannot raise scores.
       const conceptTags = Array.isArray(entry.conceptTags)
         ? normalizeDistinctStrings(
             entry.conceptTags.map((tag) =>
               typeof tag === "string" ? normalizeLowercaseStringOrEmpty(tag) : tag,
             ),
             MAX_CONCEPT_TAGS,
-          )
-        : deriveConceptTags({ path: entryPath, snippet: fullSnippet });
+          ).filter((tag) => derivedTags.includes(tag))
+        : derivedTags;
 
       const normalizedKey =
         key || buildEntryKey({ path: entryPath, startLine, endLine, source, claimHash });
@@ -1444,7 +1463,7 @@ export async function recordShortTermRecalls(params: {
       const maxScore = Math.max(existing?.maxScore ?? 0, dedupeSignal ? 0 : score);
       const queryHashes = mergeQueryHashes(existing?.queryHashes ?? [], queryHash);
       const recallDays = mergeRecentDistinct(recallDaysBase, todayBucket, MAX_RECALL_DAYS);
-      const conceptTags = deriveConceptTags({ path: normalizedPath, snippet });
+      const conceptTags = deriveConceptTags({ snippet });
 
       const unchangedRepeatedSignal =
         Boolean(params.dedupeByQueryPerDay) &&
@@ -1601,7 +1620,7 @@ export async function recordGroundedShortTermCandidates(params: {
       const maxScore = Math.max(existing?.maxScore ?? 0, dedupeSignal ? 0 : item.score);
       const queryHashes = mergeQueryHashes(existing?.queryHashes ?? [], queryHash);
       const recallDays = mergeRecentDistinct(recallDaysBase, dayBucket, MAX_RECALL_DAYS);
-      const conceptTags = deriveConceptTags({ path: item.path, snippet: item.snippet });
+      const conceptTags = deriveConceptTags({ snippet: item.snippet });
 
       const unchangedRepeatedSignal =
         Boolean(params.dedupeByQueryPerDay) &&
@@ -2753,7 +2772,7 @@ export async function repairShortTermPromotionArtifacts(params: {
       );
       const nextEntries = Object.fromEntries(
         Object.entries(normalized.entries).map(([key, entry]) => {
-          const conceptTags = deriveConceptTags({ path: entry.path, snippet: entry.snippet });
+          const conceptTags = deriveConceptTags({ snippet: entry.snippet });
           const fallbackDay = normalizeIsoDay(entry.lastRecalledAt) ?? nowIso.slice(0, 10);
           return [
             key,

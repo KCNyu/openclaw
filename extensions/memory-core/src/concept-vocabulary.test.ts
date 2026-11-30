@@ -9,7 +9,6 @@ import {
 describe("concept vocabulary", () => {
   it("extracts Unicode-aware concept tags for common European languages", () => {
     const tags = deriveConceptTags({
-      path: "memory/2026-04-04.md",
       snippet:
         "Configuración de gateway, configuration du routeur, Sicherung und Überwachung Glacier.",
     });
@@ -31,7 +30,6 @@ describe("concept vocabulary", () => {
 
   it("preserves short protected-glossary terms past the latin minimum-length gate", () => {
     const tags = deriveConceptTags({
-      path: "memory/2026-04-04.md",
       snippet: "Store the session in kv and back up to s3 nightly.",
     });
 
@@ -42,7 +40,6 @@ describe("concept vocabulary", () => {
 
   it("does not surface short glossary terms that only appear inside longer words", () => {
     const tags = deriveConceptTags({
-      path: "memory/2026-04-04.md",
       snippet: "Played the mkv recording and tuned the css3 layout.",
     });
 
@@ -55,7 +52,6 @@ describe("concept vocabulary", () => {
 
   it("extracts protected and segmented CJK concept tags", () => {
     const tags = deriveConceptTags({
-      path: "memory/2026-04-04.md",
       snippet:
         "障害対応ルーター設定とバックアップ確認。路由器备份与网关同步。라우터 백업 페일오버 점검.",
     });
@@ -82,7 +78,6 @@ describe("concept vocabulary", () => {
 
   it("drops chat scaffolding stop words from derived concept tags", () => {
     const tags = deriveConceptTags({
-      path: "memory/.dreams/session-corpus/2026-04-16.txt",
       snippet:
         "Assistant: the system should remind you about the Ollama provider setup in your workspace.",
     });

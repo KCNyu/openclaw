@@ -1582,7 +1582,14 @@ describe("short-term promotion", () => {
     });
   });
 
-  it("does not rank contaminated dreaming snippets from an existing short-term store", async () => {
+  it.each([
+    "Reflections: Theme: assistant. confidence: 1.00 evidence: memory/.dreams/session-corpus/2026-04-08.txt:2-2 recalls: 4 status: staged",
+    '今天做什么: <div class="brief-card" markdown="1">',
+    'layout: default title: 盘前深度简报 description: "Daily brief"',
+    "{% include brief.html %}",
+    "--- layout: default",
+    "- `memory/2026-11-25-pre-open.md`",
+  ])("does not rank stored scaffolding: %s", async (snippet) => {
     await withTempWorkspace(async (workspaceDir) => {
       await testing.writeRawRecallStore(workspaceDir, {
         version: 1,
@@ -1594,8 +1601,7 @@ describe("short-term promotion", () => {
             startLine: 1,
             endLine: 1,
             source: "memory",
-            snippet:
-              "Reflections: Theme: assistant. confidence: 1.00 evidence: memory/.dreams/session-corpus/2026-04-08.txt:2-2 recalls: 4 status: staged",
+            snippet,
             recallCount: 4,
             dailyCount: 0,
             groundedCount: 0,
@@ -1618,6 +1624,43 @@ describe("short-term promotion", () => {
       });
 
       expect(ranked).toStrictEqual([]);
+    });
+  });
+
+  it("does not score legacy filename tags, while retaining terms supported by prose", async () => {
+    await withTempWorkspace(async (workspaceDir) => {
+      const now = "2026-04-04T00:00:00.000Z";
+      await testing.writeRawRecallStore(workspaceDir, {
+        version: 1,
+        updatedAt: now,
+        entries: {
+          stored: {
+            key: "stored",
+            path: "memory/2026-04-03-pre-open-四角.md",
+            startLine: 2,
+            endLine: 2,
+            source: "memory",
+            snippet: "Verify backup evidence in 四角.md before the open.",
+            recallCount: 4,
+            totalScore: 3.6,
+            maxScore: 0.95,
+            firstRecalledAt: now,
+            lastRecalledAt: now,
+            queryHashes: ["q1", "q2"],
+            recallDays: ["2026-04-04"],
+            conceptTags: ["pre", "open.md", "四角", "backup", "open"],
+          },
+        },
+      });
+
+      const ranked = await rankShortTermPromotionCandidates({
+        workspaceDir,
+        minScore: 0,
+        nowMs: Date.parse(now),
+      });
+      expect(ranked).toHaveLength(1);
+      expect(ranked[0]?.conceptTags).toEqual(["backup", "open"]);
+      expect(ranked[0]?.components.conceptual).toBeCloseTo(2 / 6);
     });
   });
 
@@ -3379,7 +3422,6 @@ describe("short-term promotion", () => {
             queryHashes: ["a", "b"],
             recallDays: ["2026-04-04"],
             conceptTags: testing.deriveConceptTags({
-              path: "memory/2026-04-01.md",
               snippet,
             }),
           },
@@ -3493,10 +3535,9 @@ describe("short-term promotion", () => {
     });
   });
 
-  it("extracts stable concept tags from snippets and paths", () => {
+  it("extracts stable concept tags from snippets", () => {
     expect(
       testing.deriveConceptTags({
-        path: "memory/2026-04-03.md",
         snippet: "Move backups to S3 Glacier and sync QMD router notes.",
       }),
       // "s3" is a protected-glossary term; it now surfaces as a standalone token past the
@@ -3507,13 +3548,11 @@ describe("short-term promotion", () => {
   it("extracts multilingual concept tags across latin and cjk snippets", () => {
     expect(
       testing.deriveConceptTags({
-        path: "memory/2026-04-03.md",
         snippet: "Configuración du routeur et sauvegarde Glacier.",
       }),
     ).toStrictEqual(["glacier", "sauvegarde", "routeur", "configuración"]);
     expect(
       testing.deriveConceptTags({
-        path: "memory/2026-04-03.md",
         snippet: "障害対応ルーター設定とバックアップ確認。路由器备份与网关同步。",
       }),
     ).toStrictEqual([
