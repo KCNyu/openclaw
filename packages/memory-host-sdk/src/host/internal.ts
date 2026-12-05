@@ -1,4 +1,5 @@
 // Memory Host SDK module implements internal behavior.
+import { isUtf8 } from "node:buffer";
 import crypto from "node:crypto";
 import fsSync from "node:fs";
 import fs from "node:fs/promises";
@@ -309,21 +310,24 @@ export async function buildFileEntry(
       mimeType,
     };
   }
-  let content: string;
+  let buffer: Buffer;
   try {
-    content = (
+    buffer = (
       await retryTransientMemoryRead(
         () => readRegularFile({ filePath: absPath }),
         `read memory index file ${absPath}`,
       )
-    ).buffer.toString("utf-8");
+    ).buffer;
   } catch (err) {
     if (isFileMissingError(err)) {
       return null;
     }
     throw err;
   }
-  const hash = hashText(content);
+  // Existing indexes hash replacement characters for malformed UTF-8.
+  const hash = isUtf8(buffer)
+    ? crypto.createHash("sha256").update(buffer).digest("hex")
+    : hashText(buffer.toString("utf-8"));
   return {
     path: normalizedPath,
     absPath,
