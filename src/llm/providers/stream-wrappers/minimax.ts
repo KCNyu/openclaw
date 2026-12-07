@@ -23,7 +23,8 @@ function isMinimaxAnthropicMessagesModel(model: {
   baseUrl?: unknown;
 }): boolean {
   return (
-    model.api === "anthropic-messages" &&
+    (model.api === "anthropic-messages" ||
+      model.api === "openclaw-anthropic-messages-transport") &&
     (model.provider === "minimax" ||
       model.provider === "minimax-portal" ||
       (isMinimaxModelRequiringThinking(model) &&
