@@ -145,6 +145,24 @@ function formatFallbackWriteFailure(err: unknown): string {
   return "unknown error";
 }
 
+export type NarrativePhase = NarrativePhaseData["phase"];
+
+const VALID_NARRATIVE_PHASES: ReadonlySet<string> = new Set<NarrativePhase>([
+  "light",
+  "rem",
+  "deep",
+]);
+
+function normalizeNarrativePhase(phase?: NarrativePhase): NarrativePhase | undefined {
+  if (phase === undefined) {
+    return undefined;
+  }
+  if (typeof phase !== "string" || !VALID_NARRATIVE_PHASES.has(phase)) {
+    throw new Error(`Invalid dreaming narrative phase: ${String(phase)}`);
+  }
+  return phase;
+}
+
 const REQUEST_SCOPED_FALLBACK_NARRATIVE =
   "A memory trace surfaced, but details were unavailable in this run.";
 
@@ -164,6 +182,7 @@ export async function appendFallbackNarrativeEntry(params: {
       narrative: REQUEST_SCOPED_FALLBACK_NARRATIVE,
       nowMs: params.nowMs,
       timezone: params.timezone,
+      phase: params.data.phase,
     });
     params.logger.info(
       `memory-core: narrative generation used fallback for ${params.data.phase} phase because ${params.reason}.`,
@@ -743,8 +762,16 @@ export async function dedupeDreamDiaryEntries(params: {
   });
 }
 
-export function buildDiaryEntry(narrative: string, dateStr: string): string {
-  return `\n---\n\n*${dateStr}*\n\n${narrative}\n`;
+export function buildDiaryEntry(
+  narrative: string,
+  dateStr: string,
+  phase?: NarrativePhase,
+): string {
+  const normalizedPhase = normalizeNarrativePhase(phase);
+  const stageComment = normalizedPhase
+    ? `\n<!-- openclaw:dreaming:stage:${normalizedPhase} -->`
+    : "";
+  return `\n---\n\n*${dateStr}*${stageComment}\n\n${narrative}\n`;
 }
 
 export async function appendNarrativeEntry(params: {
@@ -752,9 +779,11 @@ export async function appendNarrativeEntry(params: {
   narrative: string;
   nowMs: number;
   timezone?: string;
+  phase?: NarrativePhase;
 }): Promise<string> {
+  const normalizedPhase = normalizeNarrativePhase(params.phase);
   const dateStr = formatNarrativeDate(params.nowMs, params.timezone);
-  const entry = buildDiaryEntry(params.narrative, dateStr);
+  const entry = buildDiaryEntry(params.narrative, dateStr, normalizedPhase);
   return await updateDreamsFile({
     workspaceDir: params.workspaceDir,
     updater: (existing, dreamsPath) => {
@@ -990,6 +1019,7 @@ export async function generateAndAppendDreamNarrative(params: {
         narrative,
         nowMs,
         timezone: params.timezone,
+        phase: params.data.phase,
       });
 
       params.logger.info(
