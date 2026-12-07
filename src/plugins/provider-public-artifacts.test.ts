@@ -79,7 +79,7 @@ describe("provider public artifacts", () => {
     expect(
       surface?.resolveThinkingProfile?.({ provider: "minimax", modelId: "MiniMax-M3" })
         ?.defaultLevel,
-    ).toBe("adaptive");
+    ).toBe("medium");
   });
 
   it("loads Moonshot Kimi K2.7 thinking policy before runtime registration", () => {

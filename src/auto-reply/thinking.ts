@@ -222,7 +222,9 @@ export function resolveThinkingProfile(params: {
             { id: "off" },
             ...catalogEfforts.map((id) => ({ id })),
           ],
-          defaultLevel: "adaptive" as const,
+          defaultLevel: catalogEfforts.includes("medium")
+            ? ("medium" as const)
+            : ("adaptive" as const),
         }
       : anthropicMessagesProfile);
   if (pluginProfile) {

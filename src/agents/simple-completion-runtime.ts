@@ -9,6 +9,7 @@ import type { ThinkLevel } from "../auto-reply/thinking.js";
 import type { OpenClawConfig } from "../config/types.openclaw.js";
 import { formatErrorMessage } from "../infra/errors.js";
 import { completeSimple } from "../llm/stream.js";
+import { isMinimaxM3AnthropicModel } from "../llm/providers/stream-wrappers/minimax.js";
 import type {
   AssistantMessage,
   Model,
@@ -408,12 +409,16 @@ function normalizeSimpleCompletionReasoning(
     case undefined:
       return undefined;
     case "off":
+      if (isMinimaxM3AnthropicModel(model)) {
+        return "low";
+      }
       return resolveClaudeSonnet5ModelIdentity(model) ? "off" : undefined;
     case "adaptive":
       return "medium";
     case "ultra":
     case "max":
-      return isOpenAIProvider(model.provider) && supportsOpenAIReasoningEffort(model, "max")
+      return isMinimaxM3AnthropicModel(model) ||
+        (isOpenAIProvider(model.provider) && supportsOpenAIReasoningEffort(model, "max"))
         ? "max"
         : "xhigh";
     default:
