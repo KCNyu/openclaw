@@ -101,7 +101,7 @@ describe("createMinimaxThinkingDisabledWrapper", () => {
   });
 
   it.each(["minimax", "minimax-2"])(
-    "sends adaptive without effort for the default %s hop",
+    "sends adaptive with medium effort by default for the %s hop",
     (provider) => {
       let capturedPayload: Record<string, unknown> | undefined;
       const baseStreamFn: StreamFn = (model, context, options) => {
@@ -125,10 +125,48 @@ describe("createMinimaxThinkingDisabledWrapper", () => {
         {},
       );
 
-      expect(capturedPayload).toMatchObject({ thinking: { type: "adaptive" } });
-      expect(capturedPayload).not.toHaveProperty("output_config");
+      expect(capturedPayload).toMatchObject({
+        thinking: { type: "adaptive" },
+        output_config: { effort: "medium" },
+      });
     },
   );
+
+  it.each([
+    ["off", "low"],
+    ["minimal", "low"],
+    ["low", "low"],
+    ["medium", "medium"],
+    ["adaptive", "medium"],
+    ["high", "high"],
+    ["xhigh", "xhigh"],
+    ["max", "max"],
+  ] as const)("maps MiniMax-M3.1 thinkingLevel %s to output_config.effort %s", (level, effort) => {
+    let capturedPayload: Record<string, unknown> | undefined;
+    const baseStreamFn: StreamFn = (model, context, options) => {
+      const payload: Record<string, unknown> = {};
+      options?.onPayload?.(payload, model);
+      capturedPayload = payload;
+      return {} as ReturnType<StreamFn>;
+    };
+
+    const wrapped = createMinimaxThinkingDisabledWrapper(baseStreamFn, level);
+    void wrapped(
+      {
+        api: "anthropic-messages",
+        provider: "minimax",
+        baseUrl: "https://api.minimaxi.com/anthropic",
+        id: "MiniMax-M3.1-Flash",
+      } as Model<"anthropic-messages">,
+      { messages: [] } as Context,
+      { reasoning: "high" } as never,
+    );
+
+    expect(capturedPayload).toEqual({
+      thinking: { type: "adaptive" },
+      output_config: { effort },
+    });
+  });
 
   it("restores explicit MiniMax-M3 maxTokens when rewriting budget thinking", () => {
     let capturedPayload: Record<string, unknown> | undefined;

@@ -54,6 +54,10 @@ import { normalizeLowercaseStringOrEmpty } from "@openclaw/normalization-core/st
 import { createAbortError as createNamedAbortError } from "../infra/abort-signal.js";
 import { toErrorObject } from "../infra/errors.js";
 import { readResponseTextSnippet } from "../infra/http-body.js";
+import {
+  isMinimaxM3AnthropicModel,
+  resolveMinimaxM3Effort,
+} from "../llm/providers/stream-wrappers/minimax.js";
 import type {
   AssistantMessageDiagnostic,
   Context,
@@ -1082,7 +1086,13 @@ function buildAnthropicParams(
       params.tools = convertedTools.tools;
     }
   }
-  if (mandatoryAdaptiveThinking || model.reasoning || supportsAdaptiveThinking(model)) {
+  const minimaxM3AdaptiveThinking = isMinimaxM3AnthropicModel(model);
+  if (minimaxM3AdaptiveThinking) {
+    params.thinking = { type: "adaptive" };
+    params.output_config = {
+      effort: resolveMinimaxM3Effort(options?.effort, options?.reasoning),
+    };
+  } else if (mandatoryAdaptiveThinking || model.reasoning || supportsAdaptiveThinking(model)) {
     if (mandatoryAdaptiveThinking || options?.thinkingEnabled) {
       if (supportsAdaptiveThinking(model)) {
         // Default display to "summarized" so Opus 4.7+/Fable 5 return a thinking
@@ -1162,6 +1172,14 @@ function resolveAnthropicTransportOptions(
     thinkingBudgets: options?.thinkingBudgets,
     reasoning,
   };
+  if (isMinimaxM3AnthropicModel(model)) {
+    resolved.thinkingEnabled = true;
+    resolved.effort = resolveMinimaxM3Effort(
+      options?.effort,
+      options?.reasoning,
+    ) as NonNullable<AnthropicOptions["effort"]>;
+    return resolved;
+  }
   if (reasoning === "off") {
     resolved.thinkingEnabled = false;
     return resolved;

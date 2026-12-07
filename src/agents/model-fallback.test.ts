@@ -619,6 +619,63 @@ describe("runWithModelFallback", () => {
     ]);
   });
 
+  it("keeps explicit medium effort on both MiniMax hops before Luna max fallback", async () => {
+    const flash = "MiniMax-M3.1-Flash";
+    const luna = "gpt-6-luna";
+    const cfg = makeCfg({
+      agents: {
+        defaults: {
+          model: { primary: `minimax/${flash}`, fallbacks: [`minimax-2/${flash}`, `openai/${luna}`] },
+          models: {
+            [`minimax/${flash}`]: { params: { thinking: "medium" } },
+            [`minimax-2/${flash}`]: { params: { thinking: "medium" } },
+            [`openai/${luna}`]: { params: { thinking: "max" } },
+          },
+        },
+      },
+    });
+    const flashCompat = {
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "adaptive", "max"],
+    };
+    const catalog: ThinkingCatalogEntry[] = [
+      { provider: "minimax", id: flash, api: "anthropic-messages", compat: flashCompat },
+      { provider: "minimax-2", id: flash, api: "anthropic-messages", compat: flashCompat },
+      {
+        provider: "openai",
+        id: luna,
+        reasoning: true,
+        compat: { supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"] },
+      },
+    ];
+    const hops: Array<{ provider: string; level: string | undefined }> = [];
+    const result = await runWithModelFallback({
+      cfg,
+      provider: "minimax",
+      model: flash,
+      run: async (provider, model) => {
+        const level = resolveCandidateThinkingLevel({
+          cfg,
+          provider,
+          modelId: model,
+          level: resolveConfiguredModelThinking(cfg, provider, model) ?? "high",
+          catalog,
+          agentRuntime: provider === "openai" ? "codex" : "openclaw",
+        });
+        hops.push({ provider, level });
+        if (provider !== "openai") {
+          throw new FailoverError("provider unavailable", { provider, model, reason: "timeout" });
+        }
+        return "ok";
+      },
+    });
+    expect(result).toMatchObject({ result: "ok", provider: "openai", model: luna });
+    expect(hops).toEqual([
+      { provider: "minimax", level: "medium" },
+      { provider: "minimax-2", level: "medium" },
+      { provider: "openai", level: "max" },
+    ]);
+  });
+
   it("uses the opt-in auth skip cache on the second turn for the same session", async () => {
     const previous = process.env.OPENCLAW_FALLBACK_SKIP_TTL_MS;
     process.env.OPENCLAW_FALLBACK_SKIP_TTL_MS = "60000";

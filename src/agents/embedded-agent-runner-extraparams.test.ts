@@ -787,7 +787,7 @@ describe("applyExtraParamsToAgent", () => {
     ]);
   });
 
-  it("removes implicit disabled thinking for MiniMax-M3 anthropic-messages payloads", () => {
+  it("normalizes implicit disabled thinking for MiniMax-M3 anthropic-messages payloads", () => {
     const payloads: Record<string, unknown>[] = [];
     const baseStreamFn: StreamFn = (_model, _context, options) => {
       const payload: Record<string, unknown> = {
@@ -809,10 +809,15 @@ describe("applyExtraParamsToAgent", () => {
     const context: Context = { messages: [] };
     void agent.streamFn?.(model, context, {});
 
-    expect(payloads).toStrictEqual([{}]);
+    expect(payloads).toStrictEqual([
+      {
+        thinking: { type: "adaptive" },
+        output_config: { effort: "medium" },
+      },
+    ]);
   });
 
-  it("preserves explicit off thinking for MiniMax-M3 anthropic-messages payloads", () => {
+  it("maps explicit off thinking to low effort for MiniMax-M3 anthropic-messages payloads", () => {
     const payloads: Record<string, unknown>[] = [];
     const baseStreamFn: StreamFn = (_model, _context, options) => {
       const payload: Record<string, unknown> = {
@@ -836,12 +841,13 @@ describe("applyExtraParamsToAgent", () => {
 
     expect(payloads).toStrictEqual([
       {
-        thinking: { type: "disabled" },
+        thinking: { type: "adaptive" },
+        output_config: { effort: "low" },
       },
     ]);
   });
 
-  it("rewrites MiniMax-M3 default budget thinking to adaptive", () => {
+  it("rewrites MiniMax-M3 default budget thinking to adaptive with medium effort", () => {
     const payloads: Record<string, unknown>[] = [];
     const baseStreamFn: StreamFn = (_model, _context, options) => {
       const payload: Record<string, unknown> = {
@@ -866,6 +872,7 @@ describe("applyExtraParamsToAgent", () => {
     expect(payloads).toStrictEqual([
       {
         thinking: { type: "adaptive" },
+        output_config: { effort: "medium" },
       },
     ]);
   });
@@ -897,6 +904,7 @@ describe("applyExtraParamsToAgent", () => {
       {
         max_tokens: 500,
         thinking: { type: "adaptive" },
+        output_config: { effort: "medium" },
       },
     ]);
   });
@@ -930,6 +938,7 @@ describe("applyExtraParamsToAgent", () => {
     expect(payloads).toStrictEqual([
       {
         thinking: { type: "disabled" },
+        output_config: { effort: "medium" },
       },
     ]);
   });

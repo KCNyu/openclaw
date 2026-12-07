@@ -1,5 +1,8 @@
 import type { StreamFn } from "../../../agents/runtime/index.js";
+import type { ThinkLevel } from "../../../auto-reply/thinking.js";
 import { streamSimple } from "../../stream.js";
+
+export type MinimaxM3Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
 const MINIMAX_FAST_MODEL_IDS = new Map<string, string>([
   ["MiniMax-M2.7", "MiniMax-M2.7-highspeed"],
@@ -35,7 +38,8 @@ function isMinimaxAnthropicMessagesModel(model: {
  * + `thinking_delta`) and **requires** thinking to be active to produce any
  * visible text. Pinning `thinking: { type: "disabled" }` on M3 makes the model
  * return an empty content array with `stop_reason: "end_turn"` and 1 output
- * token, observed against `https://api.minimax.io/anthropic/v1/messages`.
+ * token, observed against `https://api.minimax.io/anthropic/v1/messages`, and
+ * returns HTTP 400 on `api.minimaxi.com` for M3.1-Flash.
  *
  * The legacy MiniMax-M2.x family still needs the disable-thinking shim
  * because their Anthropic-compat streams leak `reasoning_content` in
@@ -44,6 +48,51 @@ function isMinimaxAnthropicMessagesModel(model: {
 function isMinimaxModelRequiringThinking(model: { id?: unknown }): boolean {
   const modelId = typeof model.id === "string" ? model.id.trim() : "";
   return /^MiniMax-M3(\b|[-.])/i.test(modelId);
+}
+
+export function isMinimaxM3AnthropicModel(model: {
+  api?: unknown;
+  provider?: unknown;
+  id?: unknown;
+  baseUrl?: unknown;
+}): boolean {
+  return isMinimaxModelRequiringThinking(model) && isMinimaxAnthropicMessagesModel(model);
+}
+
+/**
+ * Map OpenClaw thinking / reasoning levels onto MiniMax M3.x `output_config.effort`.
+ * MiniMax M3.1 Flash accepts `low | medium | high | xhigh | max` and defaults to `max`
+ * when `output_config.effort` is omitted. Always emit an explicit effort (defaulting to
+ * `medium`) so routine turns do not silently run at `max`.
+ */
+export function resolveMinimaxM3Effort(
+  thinkingLevel?: ThinkLevel | string,
+  optionsReasoning?: unknown,
+): MinimaxM3Effort {
+  const raw =
+    typeof thinkingLevel === "string" && thinkingLevel.trim()
+      ? thinkingLevel.trim().toLowerCase()
+      : typeof optionsReasoning === "string" && optionsReasoning.trim()
+        ? optionsReasoning.trim().toLowerCase()
+        : undefined;
+  switch (raw) {
+    case "off":
+    case "minimal":
+    case "low":
+      return "low";
+    case "medium":
+    case "adaptive":
+      return "medium";
+    case "high":
+      return "high";
+    case "xhigh":
+      return "xhigh";
+    case "max":
+    case "ultra":
+      return "max";
+    default:
+      return "medium";
+  }
 }
 
 function isDisabledThinkingPayload(value: unknown): boolean {
@@ -109,7 +158,10 @@ export function createMinimaxFastModeWrapper(
  * when the Anthropic transport omits thinking or supplies a disabled payload.
  * See {@link isMinimaxModelRequiringThinking}.
  */
-export function createMinimaxThinkingDisabledWrapper(baseStreamFn: StreamFn | undefined): StreamFn {
+export function createMinimaxThinkingDisabledWrapper(
+  baseStreamFn: StreamFn | undefined,
+  thinkingLevel?: ThinkLevel,
+): StreamFn {
   const underlying = baseStreamFn ?? streamSimple;
   return (model, context, options) => {
     if (!isMinimaxAnthropicMessagesModel(model)) {
@@ -123,17 +175,29 @@ export function createMinimaxThinkingDisabledWrapper(baseStreamFn: StreamFn | un
       onPayload: (payload) => {
         if (payload && typeof payload === "object") {
           const payloadObj = payload as Record<string, unknown>;
-          if (
-            requiresThinking &&
-            (payloadObj.thinking === undefined ||
+          if (requiresThinking) {
+            if (
+              payloadObj.thinking === undefined ||
               isEnabledThinkingPayload(payloadObj.thinking) ||
-              isDisabledThinkingPayload(payloadObj.thinking))
-          ) {
-            payloadObj.thinking = { type: "adaptive" };
-            const maxTokens = resolvePositiveMaxTokens(options?.maxTokens);
-            if (maxTokens !== undefined) {
-              payloadObj.max_tokens = maxTokens;
+              isDisabledThinkingPayload(payloadObj.thinking)
+            ) {
+              payloadObj.thinking = { type: "adaptive" };
+              const maxTokens = resolvePositiveMaxTokens(options?.maxTokens);
+              if (maxTokens !== undefined) {
+                payloadObj.max_tokens = maxTokens;
+              }
             }
+            const effort = resolveMinimaxM3Effort(
+              thinkingLevel,
+              (options as { reasoning?: unknown } | undefined)?.reasoning,
+            );
+            const existingOutputConfig =
+              payloadObj.output_config &&
+              typeof payloadObj.output_config === "object" &&
+              !Array.isArray(payloadObj.output_config)
+                ? (payloadObj.output_config as Record<string, unknown>)
+                : undefined;
+            payloadObj.output_config = { ...existingOutputConfig, effort };
           }
           // M2.x only needs the shim when no earlier wrapper set thinking.
           // Downstream payload hooks still run after this wrapper.
