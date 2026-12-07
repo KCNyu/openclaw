@@ -5,6 +5,7 @@ import { getApiProvider } from "@openclaw/ai/internal/runtime";
  * Registers provider-specific stream functions and rewrites models that need OpenClaw-managed transport semantics.
  */
 import type { OpenClawConfig } from "../config/types.openclaw.js";
+import { isMinimaxM3AnthropicModel } from "../llm/providers/stream-wrappers/minimax.js";
 import type { Api, Model } from "../llm/types.js";
 import { wrapProviderSimpleCompletionStreamFn } from "../plugins/provider-runtime.js";
 import { createAnthropicVertexStreamFnForModel } from "./anthropic-vertex-stream.js";
@@ -124,6 +125,29 @@ function prepareCodexSimpleTransportModel<TApi extends Api>(
   };
 }
 
+function prepareMinimaxM3SimpleTransportModel<TApi extends Api>(
+  model: Model<TApi>,
+  cfg?: OpenClawConfig,
+): Model | undefined {
+  if (!isMinimaxM3AnthropicModel(model)) {
+    return undefined;
+  }
+
+  // MiniMax M3.x requires adaptive thinking with explicit `output_config.effort`,
+  // which OpenClaw's Anthropic transport owns rather than the external @openclaw/ai package.
+  const api = resolveTransportAwareSimpleApi(model.api);
+  const streamFn = createOpenClawTransportStreamFnForModel(model as Model, { cfg });
+  if (!api || !streamFn) {
+    return undefined;
+  }
+
+  ensureCustomApiRegistered(api, streamFn);
+  return {
+    ...model,
+    api,
+  };
+}
+
 export function prepareModelForSimpleCompletion<TApi extends Api>(params: {
   model: Model<TApi>;
   cfg?: OpenClawConfig;
@@ -137,6 +161,11 @@ export function prepareModelForSimpleCompletion<TApi extends Api>(params: {
   const codexTransportModel = prepareCodexSimpleTransportModel(model, cfg);
   if (codexTransportModel) {
     return applyProviderSimpleCompletionWrapper(codexTransportModel, cfg);
+  }
+
+  const minimaxM3TransportModel = prepareMinimaxM3SimpleTransportModel(model, cfg);
+  if (minimaxM3TransportModel) {
+    return applyProviderSimpleCompletionWrapper(minimaxM3TransportModel, cfg);
   }
 
   const transportAwareModel = prepareTransportAwareSimpleModel(model, { cfg });

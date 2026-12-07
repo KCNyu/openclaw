@@ -391,4 +391,36 @@ describe("prepareModelForSimpleCompletion", () => {
       expect(prepareTransportAwareSimpleModel).not.toHaveBeenCalled();
     },
   );
+
+  it("uses OpenClaw Anthropic transport for MiniMax-M3.1 simple completions", () => {
+    const model: Model<"anthropic-messages"> = {
+      id: "MiniMax-M3.1-Flash",
+      name: "MiniMax M3.1 Flash",
+      api: "anthropic-messages",
+      provider: "minimax",
+      baseUrl: "https://api.minimaxi.com/anthropic",
+      reasoning: true,
+      input: ["text"],
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+      contextWindow: 1048576,
+      maxTokens: 131072,
+    };
+
+    resolveProviderStreamFn.mockReturnValueOnce(undefined);
+    createOpenClawTransportStreamFnForModel.mockReturnValueOnce("anthropic-transport-stream");
+    resolveTransportAwareSimpleApi.mockReturnValueOnce("openclaw-anthropic-messages-transport");
+
+    const result = prepareModelForSimpleCompletion({ model });
+
+    expect(createOpenClawTransportStreamFnForModel).toHaveBeenCalledWith(model, { cfg: undefined });
+    expect(ensureCustomApiRegistered).toHaveBeenCalledWith(
+      "openclaw-anthropic-messages-transport",
+      "anthropic-transport-stream",
+    );
+    expect(result).toEqual({
+      ...model,
+      api: "openclaw-anthropic-messages-transport",
+    });
+    expect(prepareTransportAwareSimpleModel).not.toHaveBeenCalled();
+  });
 });
