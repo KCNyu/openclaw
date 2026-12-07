@@ -260,6 +260,25 @@ describe("buildDiaryEntry", () => {
     expect(entry).toContain("---");
     expect(entry).toContain("*April 5, 2026, 3:00 AM*");
     expect(entry).toContain("The code drifted gently.");
+    expect(entry).not.toContain("openclaw:dreaming:stage:");
+  });
+
+  it("embeds a stage metadata comment immediately after the heading for light/rem/deep", () => {
+    for (const phase of ["light", "rem", "deep"] as const) {
+      const entry = buildDiaryEntry("The code drifted gently.", "April 5, 2026, 3:00 AM", phase);
+      expect(entry).toBe(
+        `\n---\n\n*April 5, 2026, 3:00 AM*\n<!-- openclaw:dreaming:stage:${phase} -->\n\nThe code drifted gently.\n`,
+      );
+    }
+  });
+
+  it("rejects invalid phase values", () => {
+    expect(() =>
+      buildDiaryEntry("The code drifted gently.", "April 5, 2026, 3:00 AM", "nap" as never),
+    ).toThrow("Invalid dreaming narrative phase");
+    expect(() =>
+      buildDiaryEntry("The code drifted gently.", "April 5, 2026, 3:00 AM", "LIGHT" as never),
+    ).toThrow("Invalid dreaming narrative phase");
   });
 });
 
@@ -386,10 +405,68 @@ describe("appendNarrativeEntry", () => {
       nowMs: Date.parse("2026-11-28T19:00:00Z"),
       timezone: "UTC",
       narrative: "Unreviewed candidate",
+      phase: "rem",
     });
     expect(written).toBe(path.join(candidatesDir, "narrative-candidates.md"));
-    expect(await fs.readFile(written, "utf-8")).toContain("Unreviewed candidate");
+    const staged = await fs.readFile(written, "utf-8");
+    expect(staged).toContain("<!-- openclaw:dreaming:stage:rem -->\n\nUnreviewed candidate");
     expect(await fs.readFile(projection, "utf-8")).toBe("Reviewed diary\n");
+  });
+
+  it("persists light, rem, and deep stage comments and ignores them in recent-entry reads", async () => {
+    const workspaceDir = await createTempWorkspace("openclaw-dreaming-narrative-");
+    const candidatesDir = path.join(workspaceDir, "memory", ".dreams");
+    await fs.mkdir(candidatesDir, { recursive: true });
+    await fs.writeFile(path.join(candidatesDir, "store-projection"), "");
+
+    const nowMs = Date.parse("2026-12-06T19:00:00Z");
+    await appendNarrativeEntry({
+      workspaceDir,
+      nowMs,
+      timezone: "Asia/Shanghai",
+      narrative: "Light narrative prose.",
+      phase: "light",
+    });
+    await appendNarrativeEntry({
+      workspaceDir,
+      nowMs,
+      timezone: "Asia/Shanghai",
+      narrative: "REM narrative prose.",
+      phase: "rem",
+    });
+    await appendNarrativeEntry({
+      workspaceDir,
+      nowMs,
+      timezone: "Asia/Shanghai",
+      narrative: "Deep narrative prose.",
+      phase: "deep",
+    });
+
+    const staged = await fs.readFile(path.join(candidatesDir, "narrative-candidates.md"), "utf-8");
+    const expectedDate = formatNarrativeDate(nowMs, "Asia/Shanghai");
+    expect(staged).toContain(
+      `*${expectedDate}*\n<!-- openclaw:dreaming:stage:light -->\n\nLight narrative prose.`,
+    );
+    expect(staged).toContain(
+      `*${expectedDate}*\n<!-- openclaw:dreaming:stage:rem -->\n\nREM narrative prose.`,
+    );
+    expect(staged).toContain(
+      `*${expectedDate}*\n<!-- openclaw:dreaming:stage:deep -->\n\nDeep narrative prose.`,
+    );
+    await expect(readRecentDreamDiaryEntries({ workspaceDir, limit: 3 })).resolves.toEqual([
+      "Deep narrative prose.",
+      "REM narrative prose.",
+      "Light narrative prose.",
+    ]);
+    await expect(
+      appendNarrativeEntry({
+        workspaceDir,
+        nowMs,
+        timezone: "Asia/Shanghai",
+        narrative: "Invalid stage prose.",
+        phase: "other" as never,
+      }),
+    ).rejects.toThrow("Invalid dreaming narrative phase");
   });
 
   it("creates DREAMS.md with diary header on fresh workspace", async () => {
@@ -802,8 +879,34 @@ describe("generateAndAppendDreamNarrative", () => {
     expect(subagent.deleteSession).toHaveBeenCalledTimes(2);
 
     const content = await fs.readFile(path.join(workspaceDir, "DREAMS.md"), "utf-8");
-    expect(content).toContain("The repository whispered of forgotten endpoints.");
+    expect(content).toContain("<!-- openclaw:dreaming:stage:light -->\n\nThe repository whispered of forgotten endpoints.");
     expect(logger.info).toHaveBeenCalled();
+  });
+
+  it("persists phase metadata for light, rem, and deep generated narratives", async () => {
+    const workspaceDir = await createTempWorkspace("openclaw-dreaming-narrative-");
+    const logger = createMockLogger();
+    const nowMs = Date.parse("2026-04-05T03:00:00Z");
+
+    for (const [phase, text] of [
+      ["light", "Light phase reflection."],
+      ["rem", "REM phase reflection."],
+      ["deep", "Deep phase reflection."],
+    ] as const) {
+      await generateAndAppendDreamNarrative({
+        subagent: createMockSubagent(text),
+        workspaceDir,
+        data: { phase, snippets: [`snippet for ${phase}`] },
+        nowMs,
+        timezone: "UTC",
+        logger,
+      });
+    }
+
+    const content = await fs.readFile(path.join(workspaceDir, "DREAMS.md"), "utf-8");
+    expect(content).toContain("<!-- openclaw:dreaming:stage:light -->\n\nLight phase reflection.");
+    expect(content).toContain("<!-- openclaw:dreaming:stage:rem -->\n\nREM phase reflection.");
+    expect(content).toContain("<!-- openclaw:dreaming:stage:deep -->\n\nDeep phase reflection.");
   });
 
   it("waits for persisted assistant text before falling back", async () => {
