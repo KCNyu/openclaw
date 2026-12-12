@@ -1199,12 +1199,12 @@ describe("anthropic transport stream", () => {
   });
 
   it.each([
-    ["MiniMax-M4", "priority"],
+    ["MiniMax-M4", undefined],
     ["MiniMax-M3.1-Flash", undefined],
     ["MiniMax-M3", undefined],
     ["MiniMax-M40", undefined],
     ["MiniMax-M2.7", undefined],
-  ] as const)("selects the CN service tier for %s", async (id, tier) => {
+  ] as const)("does not set a CN service tier for %s", async (id, tier) => {
     await runTransportStream(
       makeAnthropicTransportModel({
         provider: "minimax",

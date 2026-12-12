@@ -1088,9 +1088,6 @@ function buildAnthropicParams(
   }
   const minimaxM3AdaptiveThinking = isMinimaxM3AnthropicModel(model);
   if (minimaxM3AdaptiveThinking) {
-    if (model.id === "MiniMax-M4" && /^https:\/\/api\.minimaxi\.com\/anthropic\/?$/.test(model.baseUrl)) {
-      params.service_tier = "priority";
-    }
     params.thinking = { type: "adaptive" };
     params.output_config = {
       effort: resolveMinimaxM3Effort(options?.effort, options?.reasoning),
