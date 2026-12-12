@@ -316,7 +316,8 @@ export function deriveContextPromptTokens(params: {
   }
 
   if (params.lastCallUsage?.contextUsage?.state === "unavailable") {
-    return undefined;
+    // The last call may still report prompt buckets without a context snapshot.
+    return derivePromptTokens(params.lastCallUsage);
   }
   if (params.lastCallUsage?.contextUsage?.state === "available") {
     return params.lastCallUsage.contextUsage.promptTokens;
