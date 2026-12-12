@@ -48,7 +48,7 @@ function isMinimaxAnthropicMessagesModel(model: {
  */
 function isMinimaxModelRequiringThinking(model: { id?: unknown }): boolean {
   const modelId = typeof model.id === "string" ? model.id.trim() : "";
-  return /^MiniMax-M3(\b|[-.])/i.test(modelId);
+  return /^MiniMax-M(?:3(\b|[-.])|4$)/i.test(modelId);
 }
 
 export function isMinimaxM3AnthropicModel(model: {

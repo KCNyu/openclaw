@@ -1198,6 +1198,30 @@ describe("anthropic transport stream", () => {
     expect(latestAnthropicRequest().payload.stop_sequences).toEqual(["User:", "Assistant:"]);
   });
 
+  it.each([
+    ["MiniMax-M4", "priority"],
+    ["MiniMax-M3.1-Flash", undefined],
+    ["MiniMax-M3", undefined],
+    ["MiniMax-M40", undefined],
+    ["MiniMax-M2.7", undefined],
+  ] as const)("selects the CN service tier for %s", async (id, tier) => {
+    await runTransportStream(
+      makeAnthropicTransportModel({
+        provider: "minimax",
+        id,
+        baseUrl: "https://api.minimaxi.com/anthropic",
+      }),
+      { messages: [{ role: "user", content: "hello" }] } as AnthropicStreamContext,
+      { apiKey: "sk-minimax-redacted" } as AnthropicStreamOptions,
+    );
+    const { payload } = latestAnthropicRequest();
+    expect(payload.service_tier).toBe(tier);
+    if (id === "MiniMax-M4" || id.startsWith("MiniMax-M3")) {
+      expect(payload.thinking).toEqual({ type: "adaptive" });
+      expect(payload.output_config).toEqual({ effort: "medium" });
+    }
+  });
+
   it("caps default max_tokens for large-output Anthropic-compatible models", async () => {
     await runTransportStream(
       makeAnthropicTransportModel({

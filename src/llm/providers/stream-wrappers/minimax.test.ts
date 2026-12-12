@@ -80,6 +80,15 @@ describe("createMinimaxThinkingDisabledWrapper", () => {
     },
   );
 
+  it.each(["MiniMax-M40", "MiniMax-M4-0805", "MiniMax-M2.7"])(
+    "keeps disabled thinking for %s",
+    (modelId) => {
+      expect(
+        captureThinkingPayload({ provider: "minimax", api: "anthropic-messages", modelId }),
+      ).toEqual({ type: "disabled" });
+    },
+  );
+
   it("rewrites disabled thinking for MiniMax-M3", () => {
     let capturedThinking: unknown;
     const baseStreamFn: StreamFn = (model, context, options) => {
@@ -100,9 +109,13 @@ describe("createMinimaxThinkingDisabledWrapper", () => {
     expect(capturedThinking).toEqual({ type: "adaptive" });
   });
 
-  it.each(["minimax", "minimax-2"])(
-    "sends adaptive with medium effort by default for the %s hop",
-    (provider) => {
+  it.each([
+    ["minimax", "MiniMax-M3.1-Flash"],
+    ["minimax-2", "MiniMax-M3.1-Flash"],
+    ["minimax", "MiniMax-M4"],
+  ])(
+    "sends adaptive with medium effort by default for %s/%s",
+    (provider, id) => {
       let capturedPayload: Record<string, unknown> | undefined;
       const baseStreamFn: StreamFn = (model, context, options) => {
         const payload: Record<string, unknown> = {
@@ -119,7 +132,7 @@ describe("createMinimaxThinkingDisabledWrapper", () => {
           api: "anthropic-messages",
           provider,
           baseUrl: "https://api.minimaxi.com/anthropic",
-          id: "MiniMax-M3.1-Flash",
+          id,
         } as Model<"anthropic-messages">,
         { messages: [] } as Context,
         {},
