@@ -425,17 +425,29 @@ describe("deriveContextPromptTokens", () => {
     ).toBe(148_874);
   });
 
-  it("does not reconstruct context when the provider snapshot is unavailable", () => {
+  it("uses the last call's prompt buckets when the provider context snapshot is unavailable", () => {
+    const contextWindow = 1_048_576;
+    const promptTokens = deriveContextPromptTokens({
+      lastCallUsage: {
+        input: 492,
+        cacheRead: 189_952,
+        cacheWrite: 200,
+        output: 389,
+        total: 191_033,
+        contextUsage: { state: "unavailable" },
+      },
+      usage: { input: 108_447, cacheRead: 3_098_264 },
+    });
+
+    expect(promptTokens).toBe(190_644);
+    expect(promptTokens).toBeLessThanOrEqual(contextWindow);
+  });
+
+  it("does not use accumulated usage when an unavailable last-call snapshot has no prompt buckets", () => {
     expect(
       deriveContextPromptTokens({
-        lastCallUsage: {
-          input: 12,
-          output: 15_104,
-          cacheRead: 819_661,
-          cacheWrite: 93_130,
-          contextUsage: { state: "unavailable" },
-          total: 927_907,
-        },
+        lastCallUsage: { output: 389, contextUsage: { state: "unavailable" } },
+        usage: { input: 104_444, cacheRead: 928_128 },
       }),
     ).toBeUndefined();
   });
