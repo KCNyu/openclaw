@@ -425,7 +425,7 @@ export async function searchKeyword(params: {
   if (rows.length === 0 && /\.md$/i.test(name) && name.length <= 512) {
     const escaped = escapeLikePattern(name);
     const patterns = name.includes("/") ? [escaped] : [escaped, `%/${escaped}`];
-    const predicate = patterns.map(() => "c.path LIKE ? ESCAPE '\\\\'").join(" OR ");
+    const predicate = patterns.map(() => "c.path LIKE ? ESCAPE '\\'").join(" OR ");
     rows = params.db
       .prepare(
         `SELECT id, path, source, start_line, end_line, text, 0 AS rank
