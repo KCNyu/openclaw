@@ -84,3 +84,13 @@ describe("resolveCronExecutionRetryHint", () => {
     }
   });
 });
+
+it.each(["429", "timeout", "network", "503"])(
+  "does not replay an unphased lifecycle conflict for session %s",
+  (key) => {
+    const message = `Session "agent:main:cron:${key}" changed while starting work. Retry.`;
+    for (const prefix of ["", "CronSessionLifecycleClaimError: "]) {
+      expect(resolveCronExecutionRetryHint(prefix + message)).toEqual({ retryable: false });
+    }
+  },
+);

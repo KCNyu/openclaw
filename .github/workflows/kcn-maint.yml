@@ -30,9 +30,11 @@ jobs:
       - name: Targeted tests
         run: |
           pnpm test packages/ai/src/providers/openai-completions.test.ts packages/ai/src/providers/openai-responses.test.ts
+          pnpm test extensions/memory-core/src/memory/embeddings.test.ts extensions/memory-core/src/memory/index.test.ts extensions/memory-core/src/memory/manager.mistral-provider.test.ts
           pnpm test src/gateway/server-methods/cron.validation.test.ts
           pnpm test src/cron/service/jobs.apply-patch.test.ts src/cron/service/ops.test.ts
           pnpm test src/cron/service.failure-alert.test.ts src/gateway/server-cron-notifications.test.ts src/gateway/server.cron.test.ts
+          pnpm test src/cron/retry-hint.test.ts
           pnpm test src/cron/isolated-agent/channel-output-policy.test.ts src/cron/isolated-agent/run.message-tool-policy.test.ts
           pnpm test src/cron/isolated-agent/run.cron-model-override-forwarding.test.ts src/agents/model-fallback.test.ts
           pnpm test src/llm/providers/stream-wrappers/minimax.test.ts
@@ -42,10 +44,13 @@ jobs:
           pnpm test src/agents/embedded-agent-subscribe.handlers.tools.test.ts src/agents/embedded-agent-runner/run/payloads.test.ts
           pnpm test src/infra/sqlite-wal.test.ts src/gateway/server-channels.test.ts src/gateway/channel-health-monitor.test.ts src/agents/bash-tools.exec-runtime.test.ts src/logging/diagnostic.test.ts
           pnpm test src/agents/tool-display.test.ts src/agents/weixin-tool-failure-streak.test.ts
+          pnpm test src/plugins/wired-hooks-message.test.ts src/plugins/wired-hooks-reply-payload-sending.test.ts
           pnpm test src/agents/embedded-agent-runner/run/payloads.errors.test.ts src/auto-reply/reply/agent-runner-usage-line.test.ts
           pnpm test src/agents/embedded-agent-runner/run.incomplete-turn.test.ts src/agents/embedded-agent-runner/run/tool-media-payloads.test.ts
+          pnpm test src/plugins/native-module-require.test.ts src/plugins/loader-cache-state.test.ts src/plugins/loader.runtime-registry.test.ts
           pnpm test src/gateway/server-http.upgrade-claim.test.ts src/agents/anthropic-transport-stream.test.ts
           pnpm test extensions/telegram/src/webhook.test.ts
+          pnpm test extensions/telegram/src/send.test.ts
           pnpm test extensions/memory-core/src/tools.test.ts extensions/memory-core/src/tools.citations.test.ts extensions/memory-core/src/memory/manager-search.test.ts
           pnpm test extensions/memory-core/src/dreaming.test.ts extensions/memory-core/src/dreaming-phases.test.ts extensions/memory-core/src/concept-vocabulary.test.ts extensions/memory-core/src/short-term-promotion.test.ts extensions/memory-core/src/dreaming-narrative.test.ts
           pnpm test packages/memory-host-sdk/src/host/internal.test.ts packages/memory-host-sdk/src/host/embeddings.test.ts src/auto-reply/usage-bar/translator.test.ts
