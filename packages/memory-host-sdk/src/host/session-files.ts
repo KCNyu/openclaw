@@ -842,6 +842,10 @@ export async function buildSessionEntry(
       if (message.role === "user" && hasInterSessionUserProvenance(message)) {
         continue;
       }
+      // Preserve record classification but avoid allocating text for excluded histories.
+      if (generatedByDreamingNarrative || generatedByCronRun) {
+        continue;
+      }
       const rawText = collectRawSessionText(message.content);
       if (rawText === null) {
         continue;
@@ -857,9 +861,6 @@ export async function buildSessionEntry(
         // `System (untrusted): ...`) and a cross-message drop would let users
         // exfiltrate real assistant replies from the dreaming corpus by
         // prefixing their own prompt. See PR #70737 review (aisle-research-bot).
-        continue;
-      }
-      if (generatedByDreamingNarrative || generatedByCronRun) {
         continue;
       }
       const safe = redactSensitiveText(text, { mode: "tools" });
