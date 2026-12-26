@@ -29,6 +29,7 @@ jobs:
           use-actions-cache: "false"
       - name: Targeted tests
         run: |
+          pnpm test src/gateway/server-methods/cron.validation.test.ts
           pnpm test src/cron/service/jobs.apply-patch.test.ts src/cron/service/ops.test.ts
           pnpm test src/cron/service.failure-alert.test.ts src/gateway/server-cron-notifications.test.ts src/gateway/server.cron.test.ts
           pnpm test src/cron/isolated-agent/channel-output-policy.test.ts src/cron/isolated-agent/run.message-tool-policy.test.ts
