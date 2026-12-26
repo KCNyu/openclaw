@@ -234,7 +234,6 @@ describe("createEmbeddingProvider", () => {
           remote: sharedRemote,
           config,
           agentDir: primaryOptions.agentDir,
-          acquireLocalService: primaryOptions.acquireLocalService,
           model: "text-embedding-3-small",
           inputType: "passage",
           queryInputType: "query",
