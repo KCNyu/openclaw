@@ -423,9 +423,10 @@ export async function searchKeyword(params: {
   // chunks qualify. Never read a file from a caller-supplied path.
   const name = params.query.trim().replaceAll("\\", "/").replace(/^\.\//, "");
   if (rows.length === 0 && /\.md$/i.test(name) && name.length <= 512) {
-    const escaped = escapeLikePattern(name);
-    const patterns = name.includes("/") ? [escaped] : [escaped, `%/${escaped}`];
-    const predicate = patterns.map(() => "c.path LIKE ? ESCAPE '\\'").join(" OR ");
+    const patterns = name.includes("/") ? [name] : [name, `/${name}`, `/${name}`];
+    const predicate = name.includes("/")
+      ? "c.path = ?"
+      : "c.path = ? OR substr(c.path, -length(?)) = ?";
     rows = params.db
       .prepare(
         `SELECT id, path, source, start_line, end_line, text, 0 AS rank

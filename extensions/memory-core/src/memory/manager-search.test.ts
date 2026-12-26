@@ -122,7 +122,7 @@ describe("searchKeyword trigram fallback", () => {
   itWithTrigramFts("finds exact live Markdown filenames within the allowed sources", async () => {
     const db = createTrigramDb();
     try {
-      for (const path of ["memory/a_b.md", "memory/axb.md", "retired/a_b.md"]) {
+      for (const path of ["memory/a_b.md", "memory/axb.md", "memory/A_b.md", "retired/a_b.md"]) {
         insertKeywordFixture(db, {
           id: path, path, text: "unrelated text", source: "memory",
           model: "mock-embed", startLine: 1, endLine: 1,
