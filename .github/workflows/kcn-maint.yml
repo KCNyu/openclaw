@@ -49,6 +49,7 @@ jobs:
           pnpm test src/plugins/native-module-require.test.ts src/plugins/loader-cache-state.test.ts src/plugins/loader.runtime-registry.test.ts
           pnpm test src/gateway/server-http.upgrade-claim.test.ts src/agents/anthropic-transport-stream.test.ts
           pnpm test extensions/telegram/src/webhook.test.ts
+          pnpm test extensions/telegram/src/send.test.ts
           pnpm test extensions/memory-core/src/tools.test.ts extensions/memory-core/src/tools.citations.test.ts extensions/memory-core/src/memory/manager-search.test.ts
           pnpm test extensions/memory-core/src/dreaming.test.ts extensions/memory-core/src/dreaming-phases.test.ts extensions/memory-core/src/concept-vocabulary.test.ts extensions/memory-core/src/short-term-promotion.test.ts extensions/memory-core/src/dreaming-narrative.test.ts
           pnpm test packages/memory-host-sdk/src/host/internal.test.ts packages/memory-host-sdk/src/host/embeddings.test.ts src/auto-reply/usage-bar/translator.test.ts
