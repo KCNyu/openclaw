@@ -43,6 +43,7 @@ jobs:
           pnpm test src/agents/tool-display.test.ts src/agents/weixin-tool-failure-streak.test.ts
           pnpm test src/agents/embedded-agent-runner/run/payloads.errors.test.ts src/auto-reply/reply/agent-runner-usage-line.test.ts
           pnpm test src/agents/embedded-agent-runner/run.incomplete-turn.test.ts src/agents/embedded-agent-runner/run/tool-media-payloads.test.ts
+          pnpm test src/plugins/native-module-require.test.ts src/plugins/registry-lifecycle.retirement.test.ts src/plugins/loader-cache-state.test.ts src/plugins/loader.runtime-registry.test.ts
           pnpm test src/gateway/server-http.upgrade-claim.test.ts src/agents/anthropic-transport-stream.test.ts
           pnpm test extensions/telegram/src/webhook.test.ts
           pnpm test extensions/memory-core/src/tools.test.ts extensions/memory-core/src/tools.citations.test.ts extensions/memory-core/src/memory/manager-search.test.ts
