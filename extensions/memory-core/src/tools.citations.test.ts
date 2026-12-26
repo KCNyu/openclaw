@@ -20,7 +20,7 @@ import {
 } from "./memory-tool-manager.test-mocks.js";
 import { testing as shortTermPromotionTesting } from "./short-term-promotion.js";
 import { createMemoryCoreTestHarness } from "./test-helpers.js";
-import { testing as memoryToolsTesting } from "./tools.js";
+import { createMemoryGetTool, createMemorySearchTool, testing as memoryToolsTesting } from "./tools.js";
 import {
   asOpenClawConfig,
   createAutoCitationsMemorySearchTool,
