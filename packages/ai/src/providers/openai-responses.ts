@@ -1,3 +1,4 @@
+import { resolveOpenAIClientBaseUrl } from "./openai-client-base-url.js";
 // OpenAI Responses provider adapts OpenAI response streams to the agent runtime.
 import OpenAI from "openai";
 import type { ResponseCreateParamsStreaming } from "openai/resources/responses/responses.js";
@@ -174,7 +175,10 @@ function createClient(
 
   return new OpenAI({
     apiKey,
-    baseURL: isCloudflareProvider(model.provider) ? resolveCloudflareBaseUrl(model) : model.baseUrl,
+    baseURL: resolveOpenAIClientBaseUrl(
+      model,
+      isCloudflareProvider(model.provider) ? resolveCloudflareBaseUrl(model) : model.baseUrl,
+    ),
     dangerouslyAllowBrowser: true,
     defaultHeaders,
     // OpenAI supports custom fetch, so sentinels stay opaque until guarded egress.

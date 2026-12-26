@@ -1519,3 +1519,16 @@ describe("openai-completions stop-reason tool-call guard", () => {
     );
   });
 });
+
+it("rejects a pinned provider after reload drops its endpoint before SDK construction", async () => {
+  const before = mockOpenAIOptionsRef.options.length;
+  for (const baseUrl of [undefined, "   "]) {
+    const pinned = { ...model, provider: "openrouter", baseUrl } as Model<"openai-completions">;
+    const result = await streamOpenAICompletions(pinned, context, {
+      apiKey: "sentinel-openrouter-key",
+      sessionId: "pinned",
+    }).result();
+    expect(result.errorMessage).toContain('Provider "openrouter" requires an explicit base URL');
+    expect(mockOpenAIOptionsRef.options).toHaveLength(before);
+  }
+});

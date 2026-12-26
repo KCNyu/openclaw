@@ -1,3 +1,4 @@
+import { resolveOpenAIClientBaseUrl } from "./openai-client-base-url.js";
 // OpenAI completions provider adapts chat completions to the agent runtime.
 import OpenAI from "openai";
 import type {
@@ -653,7 +654,10 @@ function createClient(
 
   return new OpenAI({
     apiKey,
-    baseURL: isCloudflareProvider(model.provider) ? resolveCloudflareBaseUrl(model) : model.baseUrl,
+    baseURL: resolveOpenAIClientBaseUrl(
+      model,
+      isCloudflareProvider(model.provider) ? resolveCloudflareBaseUrl(model) : model.baseUrl,
+    ),
     dangerouslyAllowBrowser: true,
     defaultHeaders,
     // OpenAI supports custom fetch, so sentinels stay opaque until guarded egress.
@@ -1335,7 +1339,7 @@ function parseChunkUsage(
  */
 function detectCompat(model: Model<"openai-completions">): ResolvedOpenAICompletionsCompat {
   const provider = model.provider;
-  const baseUrl = model.baseUrl;
+  const baseUrl = model.baseUrl ?? "";
 
   const isZai = provider === "zai" || baseUrl.includes("api.z.ai");
   const isTogether =
