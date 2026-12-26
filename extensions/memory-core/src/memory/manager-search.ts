@@ -419,6 +419,26 @@ export async function searchKeyword(params: {
       .all(...substringParams, ...params.sourceFilter.params, params.limit) as typeof rows;
   }
 
+  // Adapt the exact path fallback to the v1 index. Only live, scoped memory
+  // chunks qualify. Never read a file from a caller-supplied path.
+  const name = params.query.trim().replaceAll("\\", "/").replace(/^\.\//, "");
+  if (rows.length === 0 && /\.md$/i.test(name) && name.length <= 512) {
+    const escaped = escapeLikePattern(name);
+    const patterns = name.includes("/") ? [escaped] : [escaped, `%/${escaped}`];
+    const predicate = patterns.map(() => "c.path LIKE ? ESCAPE '\\\\'").join(" OR ");
+    rows = params.db
+      .prepare(
+        `SELECT id, path, source, start_line, end_line, text, 0 AS rank
+           FROM memory_index_chunks c
+          WHERE source = 'memory' AND (${predicate})${params.sourceFilter.sql}
+            AND EXISTS (SELECT 1 FROM memory_index_sources s
+                         WHERE s.path = c.path AND s.source = c.source)
+          ORDER BY path, start_line, id LIMIT ?`,
+      )
+      .all(...patterns, ...params.sourceFilter.params, params.limit) as typeof rows;
+    usedMatch = false;
+  }
+
   return rows.map((row) => {
     const textScore = usedMatch ? params.bm25RankToScore(row.rank) : 1;
     const score = params.boostFallbackRanking

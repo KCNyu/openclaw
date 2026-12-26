@@ -119,6 +119,35 @@ describe("searchKeyword trigram fallback", () => {
 
   const itWithTrigramFts = supportsTrigramFts() ? it : it.skip;
 
+  itWithTrigramFts("finds exact live Markdown filenames within the allowed sources", async () => {
+    const db = createTrigramDb();
+    try {
+      for (const path of ["memory/a_b.md", "memory/axb.md", "retired/a_b.md"]) {
+        insertKeywordFixture(db, {
+          id: path, path, text: "unrelated text", source: "memory",
+          model: "mock-embed", startLine: 1, endLine: 1,
+        });
+        if (path.startsWith("memory/")) {
+          db.prepare(
+            "INSERT INTO memory_index_sources (path, source, hash, mtime, size) VALUES (?, 'memory', 'h', 1, 1)",
+          ).run(path);
+        }
+      }
+      const search = (query: string, source: "memory" | "sessions") =>
+        searchKeyword({
+          db, query, ftsTable: "memory_index_chunks_fts", ftsTokenizer: "trigram",
+          limit: 5, snippetMaxChars: 100, buildFtsQuery, bm25RankToScore,
+          sourceFilter: { sql: " AND source IN (?)", params: [source] },
+        });
+      for (const query of ["a_b.md", "./memory/a_b.md"]) {
+        expect((await search(query, "memory")).map((row) => row.path)).toEqual(["memory/a_b.md"]);
+        expect(await search(query, "sessions")).toEqual([]);
+      }
+    } finally {
+      db.close();
+    }
+  });
+
   itWithTrigramFts("finds short Chinese queries with substring fallback", async () => {
     const results = await runSearch({
       rows: [{ id: "1", path: "memory/zh.md", text: "今天玩成语接龙游戏" }],
