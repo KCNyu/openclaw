@@ -29,6 +29,7 @@ jobs:
           use-actions-cache: "false"
       - name: Targeted tests
         run: |
+          pnpm test extensions/memory-core/src/memory/embeddings.test.ts extensions/memory-core/src/memory/index.test.ts extensions/memory-core/src/memory/manager.mistral-provider.test.ts
           pnpm test src/gateway/server-methods/cron.validation.test.ts
           pnpm test src/cron/service/jobs.apply-patch.test.ts src/cron/service/ops.test.ts
           pnpm test src/cron/service.failure-alert.test.ts src/gateway/server-cron-notifications.test.ts src/gateway/server.cron.test.ts
